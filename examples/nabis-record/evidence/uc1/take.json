@@ -2,12 +2,12 @@
   "sha": "70f329dfbfcd16ce651ab676bd0b5bd17a36ef21",
   "mode": "fixture",
   "parked": {
-    "runId": "01M8TTQ8JSZ4W47ERDAYZPTN8K",
-    "socketPath": "/private/tmp/relayflowd-9ac1d40f48d0.sock",
+    "runId": "01M8TVWFRH6DVKR00X95T6VVC0",
+    "socketPath": "/private/tmp/relayflowd-27f3aaa0ae10.sock",
     "status": "parked",
     "humanWait": {
       "waitId": "human-8",
-      "question": "Approve simulated shipment for UC1-3f9d57368e0adee4 (Slack prompt mock-slack-01M8TTQ8JSZ4W47ERDAYZPTN8K-7)?",
+      "question": "Approve simulated shipment for UC1-3f9d57368e0adee4 (Slack prompt mock-slack-01M8TVWFRH6DVKR00X95T6VVC0-7)?",
       "to": "slack:@UAPPROVER1",
       "recipient": {
         "provider": "slack",
@@ -57,9 +57,9 @@
   "answer": {
     "answer": true,
     "answeredBy": "slack:@UAPPROVER1",
-    "at_ms": 1796196777386,
+    "at_ms": 1796197997165,
     "attribution": "client_asserted",
-    "note": "slack-event:TUC1DEMO:CUC1DEMO:1780000000.000001:UC1-3f9d57368e0adee4:mock-slack-01M8TTQ8JSZ4W47ERDAYZPTN8K-7:EvMockApprove1:1780000001.000001"
+    "note": "slack-event:TUC1DEMO:CUC1DEMO:1780000000.000001:UC1-3f9d57368e0adee4:mock-slack-01M8TVWFRH6DVKR00X95T6VVC0-7:EvMockApprove1:1780000001.000001"
   },
   "shipment": {
     "action": "simulate-ship",

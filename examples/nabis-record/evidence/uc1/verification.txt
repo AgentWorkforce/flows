@@ -1,7 +1,8 @@
-UTC: 2026-12-02T07:32:49.931Z
-CWD: /Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-uc1-source
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+UTC: 2026-12-02T07:53:09.580Z
+CWD: <WORKTREES>/nabis-uc1-source
 SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
-COMMAND: env -i PATH='/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/fixtures:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Users/khaliqgant/.local/share/vite-plus/bin:/Users/khaliqgant/.local/bin:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.173.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0S6BidQ:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg00sMdc0:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.172.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0RbUMVG:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.171.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg04qcG4H:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.170.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0MaCQoA:/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/khaliqgant/.grok/bin:/Users/khaliqgant/.bun/bin:/opt/homebrew/sbin:/Users/khaliqgant/.omnara/bin:/Users/khaliqgant/.fly/bin:/Users/khaliqgant/.opencode/bin:/Users/khaliqgant/Library/pnpm:/Users/khaliqgant/miniforge3/bin:/opt/homebrew/opt/postgresql@15/bin:/Users/Shared/DBngin/postgresql/15.1/bin:/usr/local/sbin:/Users/khaliqgant/bin:/Users/khaliqgant/Projects/ai-tooling/agent-tools/brave-search:/Users/khaliqgant/Projects/ai-tooling/agent-tools/search-tools:/Users/khaliqgant/Projects/ai-tooling/agent-tools/browser-tools:/Users/khaliqgant/Projects/ai-tooling/agent-tools/vscode:/Users/khaliqgant/.rvm/bin' RELAYFLOWD_BIN='/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-record-artifacts/uc1/take/state-53d0bt' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-record-artifacts/uc1/take/state-53d0bt/empty-relay-config' TMPDIR='/private/tmp' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/verify.mjs'
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/successor/uc1/take/state-2OY5bC' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/successor/uc1/take/state-2OY5bC/empty-relay-config' RELAYFLOWS_SLACK_MOCK='1' TMPDIR='/private/tmp' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/verify.mjs'
 EXIT: 0
 STDOUT:
 {
@@ -18,7 +19,7 @@ STDOUT:
   ],
   "resumedAfterDaemonRestart": true,
   "approved": {
-    "runId": "01M8TTQ0D9NX8RPRMWZTEHRVW8",
+    "runId": "01M8TVW80EW89NZNWZ3NZDB8NA",
     "waitId": "human-8",
     "request": "UC1-3f9d57368e0adee4",
     "plan": {
@@ -60,7 +61,7 @@ STDOUT:
     },
     "answer": {
       "answeredBy": "slack:@UAPPROVER1",
-      "note": "slack-event:TUC1DEMO:CUC1DEMO:1780000000.000001:UC1-3f9d57368e0adee4:mock-slack-01M8TTQ0D9NX8RPRMWZTEHRVW8-7:EvMockDecision000001:1780000001.000001",
+      "note": "slack-event:TUC1DEMO:CUC1DEMO:1780000000.000001:UC1-3f9d57368e0adee4:mock-slack-01M8TVW80EW89NZNWZ3NZDB8NA-7:EvMockDecision000001:1780000001.000001",
       "answer": true
     },
     "result": "success",
@@ -78,20 +79,20 @@ STDOUT:
         "thread": "1780000000.000001",
         "text": "[MOCK SLACK · SIMULATION] UC1-3f9d57368e0adee4\nFirst review rejected the missing held route. Repair passed all three routing checks and re-review.\n<@UAPPROVER1>, reply in this thread with `approve UC1-3f9d57368e0adee4` or `decline UC1-3f9d57368e0adee4`.",
         "channel": "CUC1DEMO",
-        "ref": "mock-ref-slack-01M8TTQ0D9NX8RPRMWZTEHRVW8-7",
-        "ts": "mock-slack-01M8TTQ0D9NX8RPRMWZTEHRVW8-7"
+        "ref": "mock-ref-slack-01M8TVW80EW89NZNWZ3NZDB8NA-7",
+        "ts": "mock-slack-01M8TVW80EW89NZNWZ3NZDB8NA-7"
       },
       {
         "thread": "1780000000.000001",
         "text": "[MOCK SLACK · SIMULATION] UC1-3f9d57368e0adee4\n*Done* Planned, coded, rejected once, repaired, re-reviewed, and recorded simulated shipment after approval.\n*Next* Inspect the run journal and compare the routing rules.\n*Blocked* None.",
         "channel": "CUC1DEMO",
-        "ref": "mock-ref-slack-01M8TTQ0D9NX8RPRMWZTEHRVW8-10",
-        "ts": "mock-slack-01M8TTQ0D9NX8RPRMWZTEHRVW8-10"
+        "ref": "mock-ref-slack-01M8TVW80EW89NZNWZ3NZDB8NA-10",
+        "ts": "mock-slack-01M8TVW80EW89NZNWZ3NZDB8NA-10"
       }
     ]
   },
   "declined": {
-    "runId": "01M8TTQ5YVJRMVJ3XJXJAVMGB0",
+    "runId": "01M8TVWD262DAHDHN2712D4013",
     "result": "declined",
     "thread": "1780000000.000002",
     "simulatedShip": false

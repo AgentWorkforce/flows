@@ -28,6 +28,7 @@ white-space:pre-wrap;overflow-wrap:anywhere;min-height:420px;font:15px/1.6 ui-mo
 <input id="seek" aria-label="Recording position" type="range" min="0" step="0.01"><span id="time"></span>
 <pre id="terminal" aria-label="Captured terminal output"></pre>
 <p>Offline playback of captured command output. No Slack, CRM, Relay or Cloud connection is made by this page.</p>
+<p>Text playback only, not a terminal emulator. ANSI controls are stripped; bare carriage-return overwrite output may render differently.</p>
 </main><script>
 const events=${data};
 const duration=events.at(-1)[0];let position=0,playing=false,last=performance.now();

@@ -1,16 +1,64 @@
-Base: fa65e6820a361dba12837eb19799a817f164f1d4
-Machine: Finn-Mac-Mini
-Date: 2026-12-02
-Scope: existing local contract tests; not a two-use-case rehearsal, live Slack
-acceptance, hosted execution proof, or deployment attestation.
-The Slack test uses a temporary fake mount and local receipt writer.
+Recording source pins:
+UC1: AgentWorkforce/flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+UC2: AgentWorkforce/relay@89547eac169d3833d2db6c9cac298fe2b649d2d0
 
-CWD: /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record/packages/sdk
+All captures are synthetic. Machine paths and executable search paths are
+redacted in published copies. <WORKTREES> represents both the logical home
+checkout alias and its physical volume location; they point to the same tree.
+Raw captures and synthetic journals remain locally outside Git.
+No live Slack, hosted execution, model call, CRM write or shipment API is proven.
+
+Successor take commands and output:
+- UC1: evidence/uc1/terminal.txt and terminal.cast; wrapper exit 0.
+  It rebuilt the pinned Surface, SDK and daemon before executing generated
+  output (build-surface.txt, build-sdk.txt, build-daemon.txt).
+  verification.txt/.json contain the pinned verifier's literal command/output.
+  park.txt records exit 3; answer.txt records exit 0.
+  take.json records run 01M8TVWFRH6DVKR00X95T6VVC0 and wait human-8.
+  The actual local wait was held for five seconds, then answered by a
+  client_asserted fixture. A simulated-shipment receipt followed.
+  The verifier's own distinct run passed approval, decline, duplicate and
+  competing decisions, invalid scope/actor/thread/stale/bot replies and
+  daemon restart. verification-context.json labels its raw summary's omitted
+  attribution; no attribution field was invented inside the raw result.
+  Owned daemon cleanup returned terminated using its ChildProcess handle.
+- UC2: evidence/uc2/terminal.txt and terminal.cast; wrapper exit 0.
+  build.txt captures rebuilding the pinned Relay core packages.
+  uc2-tests.txt captures four passing fixture tests.
+  uc2-run.txt and uc2-replay.json record four read handoffs and two named
+  viewers with non-empty shared-review, observation and reply IDs.
+  Shared review: 253790575393587200. draft_only; zero CRM writes.
+  Five-second pause is a presenter cue, not a durable wait.
+
+Separate clean-source evidence:
+CWD: <WORKTREES>/nabis-uc1-source
+COMMAND: git status --short
+Captured exit/output: evidence/uc1/source-status.txt (exit 0, empty stdout).
+
+CWD: <WORKTREES>/nabis-intake-source
+COMMAND: git status --short
+Captured exit/output: evidence/uc2/source-status.txt (exit 0, empty stdout).
+
+The initial UC1 daemon-attach failure is preserved as redacted command/output
+in evidence/uc1/initial-failure/. The successful environment resolves physical
+paths and TMPDIR=/private/tmp; no demo-source patch was applied.
+The earlier 31e0ab65 revision mentioned by the coordinator was not rehearsed here.
+
+Regression command:
+node --test examples/nabis-record/pinned-checkout.test.mjs examples/nabis-record/recording-regressions.test.mjs
+Captured output: evidence/review-regressions.txt.
+Covers clean/wrong pins, staged/unstaged/hidden tracked edits, malformed shared
+review IDs/replies/viewers, path redaction with cast timing/receipt retention,
+and cleanup of live/already-exited owned children.
+
+Historical contract run at recording base fa65e6820a361dba12837eb19799a817f164f1d4:
+Scope: local loopback/fake-mount tests, not the two demo source revisions.
+CWD: <WORKTREES>/nabis-record/packages/sdk
 COMMAND: ./node_modules/.bin/vitest run tests/authored-human.test.ts tests/cloud-mirror-session.test.ts tests/slack-writeback.test.ts
 EXIT: 0
-CAPTURED OUTPUT:
+CAPTURED OUTPUT (machine-path aliases normalized):
 
- RUN  v2.1.9 /Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-record/packages/sdk
+ RUN  v2.1.9 <WORKTREES>/nabis-record/packages/sdk
 
  ✓ tests/cloud-mirror-session.test.ts (12 tests) 10ms
  ✓ tests/slack-writeback.test.ts (1 test) 326ms
@@ -22,72 +70,9 @@ CAPTURED OUTPUT:
    Start at  07:55:27
    Duration  1.26s (transform 578ms, setup 34ms, collect 1.78s, tests 375ms, environment 0ms, prepare 134ms)
 
-COMMAND: git diff --check
-EXIT: 0
-CAPTURED OUTPUT: (empty)
+The Slack test uses a temporary fake mount and local receipt writer.
+No actual Slack provider receipt is claimed.
 
-Review follow-up: reject edited tracked source before execution.
-COMMAND: node --test examples/nabis-record/pinned-checkout.test.mjs
-Captured output: evidence/pin-regression.txt (one regression test passed).
-The test covers a clean pin, wrong pin, unstaged change, staged change, and a
-staged change whose working copy has been restored to HEAD bytes.
-Existing takes predate the automated guard; their source trees were clean.
-
-COMMAND: node --input-type=module -e 'import {assertPinnedCheckout} from "./examples/nabis-record/pinned-checkout.mjs"; assertPinnedCheckout("/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source","70f329dfbfcd16ce651ab676bd0b5bd17a36ef21"); assertPinnedCheckout("/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-intake-source","89547eac169d3833d2db6c9cac298fe2b649d2d0"); console.log("PASS: both pinned source checkouts have clean tracked files")'
-EXIT: 0
-CAPTURED OUTPUT:
-PASS: both pinned source checkouts have clean tracked files
-
-Recording preflight:
-- ffmpeg and ffprobe available in /opt/homebrew/bin.
-- No browser/computer capture tool is exposed in this session.
-- No Playwright browser cache at /Users/khaliqgant/Library/Caches/ms-playwright.
-- A terminal recorder exists at docs/evidence/ws13/record.py.
-- A live test Slack channel has not been supplied/approved.
-- UC2 source received and replayed: relay@89547eac169d3833d2db6c9cac298fe2b649d2d0.
-- UC1 source rehearsed: flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21.
-- No Slack message sent; no hosted run, mirror, deployment or customer data used.
-
-UC2 captured rehearsal:
-See evidence/uc2/tests.txt for the literal command and four passing checks,
-evidence/uc2/terminal.txt for the actual recording command/output/exit, and
-evidence/uc2/replay.json for that take's four acknowledged Relay handoffs.
-This is fixture Slack input and a local loopback Relay engine with scripted
-roles, fictional sources/CRM, and a presenter cue in place of a durable human
-wait. It is not hosted or live Slack acceptance.
-
-COMMAND: node --check examples/nabis-record/rehearse-intake.mjs
-EXIT: 0
-CAPTURED OUTPUT: (empty)
-
-COMMAND: node --check examples/nabis-record/render-cast.mjs
-EXIT: 0
-CAPTURED OUTPUT: (empty)
-
-COMMAND: pgrep -fl '/flows-wt/nabis-intake-source/demos/nabis-intake/agent.mjs'
-EXIT: 1
-CAPTURED OUTPUT: (empty)
-Meaning: no matching UC2 child processes were found after rehearsal.
-
-UC1 captured rehearsal:
-Source: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21 (PR #718 head inspected).
-The earlier 31e0ab65 revision cited by Skip was not rehearsed on this machine.
-See evidence/uc1/terminal.txt for recording command/output and exit 0,
-verification.txt/.json for the pinned verifier's command/output and receipts,
-park.txt (exit 3), answer.txt (exit 0), and take.json for the recorded run.
-The verifier passed approval, decline, duplicate/competing decisions, invalid
-scope/actor/thread/stale/bot replies, and answer after daemon restart.
-The separate take held an actual local durable wait for five seconds before
-supplying a fixture answer. The simulated shipment appeared only afterward.
-The wrapper verified that its owned daemon PID exited; synthetic journals
-remain at the path printed in the transcript.
-
-The initial attempt failed daemon attachment with /tmp under a clean env.
-Its literal command/output are retained in evidence/uc1/initial-failure/.
-The successful attempt resolves physical paths and uses TMPDIR=/private/tmp.
-No source changes or hosted/Slack actions were used to resolve the failure.
-
-Both source worktrees reported clean after builds/rehearsal:
-COMMAND: git status --short
-EXIT: 0
-CAPTURED OUTPUT: (empty)
+Playback:
+The generated pages are text playback, not terminal emulation. Bare carriage
+return overwrite output may differ. Browser rendering is not claimed.

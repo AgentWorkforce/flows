@@ -1,15 +1,17 @@
-$ cd /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record
-$ node examples/nabis-record/rehearse-intake.mjs /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-intake-source /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record-artifacts/uc2/take
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node examples/nabis-record/rehearse-intake.mjs <WORKTREES>/nabis-intake-source <WORKTREES>/nabis-record-artifacts/successor/uc2/take
 SYNTHETIC DEMO — UC2 intake
 Synthetic Slack replay, real Relay handoffs. Scripted roles; no live model.
 Pinned source: AgentWorkforce/relay@89547eac169d3833d2db6c9cac298fe2b649d2d0
+Rebuilding the pinned Relay packages before executing the demo...
 Fixture checks passed. Running the pinned local, loopback-only Relay demo...
 
 Input: [UC2 SYNTHETIC] intake juniper-001
-uc2-slack-router -> uc2-researcher | 253780810243465216 | read
-uc2-researcher -> uc2-crm-drafter | 253780810579009536 | read
-uc2-crm-drafter -> uc2-independent-reviewer | 253780810910359552 | read
-uc2-independent-reviewer -> uc2-slack-router | 253780811287846912 | read
+uc2-slack-router -> uc2-researcher | 253790574294679552 | read
+uc2-researcher -> uc2-crm-drafter | 253790574638612480 | read
+uc2-crm-drafter -> uc2-independent-reviewer | 253790574995128320 | read
+uc2-independent-reviewer -> uc2-slack-router | 253790575318089728 | read
 
 Independent review: normalized email matched mock-crm-042.
 Phone: unverifiable; excluded from the proposed CRM fields.
@@ -20,14 +22,14 @@ This is where a human reviews the draft before any CRM change.
 Five-second presenter pause. This is not a durable human wait or a recorded approval.
 
 Local cloud-workspace stand-in: two scripted viewers share one review thread.
-uc2-presenter: observed 253780811359150080; reply 253780811656945664
-uc2-teammate: observed 253780811359150080; reply 253780811619196928
+uc2-presenter: observed 253790575393587200; reply 253790575699771392
+uc2-teammate: observed 253790575393587200; reply 253790575645245440
 
 FINAL — SYNTHETIC: reviewed draft only, unsupported phone omitted, zero CRM writes.
 Slack input and CRM are fixtures. Hosted execution and live Slack remain unverified.
 Pinned demo cleanup returned; child processes and in-memory workspace are closed by its finally block.
-Captured commands, output and receipts: /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record-artifacts/uc2/take
+Captured commands, output and receipts: <WORKTREES>/nabis-record-artifacts/successor/uc2/take
 
 EXIT_CODE=0
-ELAPSED_SECONDS=9.623
+ELAPSED_SECONDS=26.623
 TIMED_OUT=False

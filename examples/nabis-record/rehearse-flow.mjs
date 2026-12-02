@@ -1,11 +1,14 @@
 // Record UC1's real local durable wait with mock agents, Slack and approval.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve, delimiter } from 'node:path';
+import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertPinnedCheckout } from './pinned-checkout.mjs';
+import { captureCommand, executablePath } from './capture-command.mjs';
+import { stopOwnedProcess } from './owned-process.mjs';
 
 const pin = '70f329dfbfcd16ce651ab676bd0b5bd17a36ef21';
 const [sourceArg, outputArg] = process.argv.slice(2);
@@ -18,31 +21,21 @@ mkdirSync(output, { recursive: true });
 const state = mkdtempSync(join(output, 'state-'));
 const fixtureDir = join(source, 'examples/nabis-uc1/fixtures');
 const env = {
-  PATH: [fixtureDir, process.env.PATH].join(delimiter),
+  PATH: [fixtureDir, executablePath()].join(delimiter),
   RELAYFLOWD_BIN: join(source, 'kernel/target/debug/relayflowd'),
   UC1_STATE_DIR: state, UC1_SLACK_MODE: 'mock', UC1_SLACK_TEAM: 'TUC1DEMO',
   UC1_SLACK_CHANNEL: 'CUC1DEMO', UC1_SLACK_APPROVER: 'UAPPROVER1',
   AGENT_RELAY_HOME: join(state, 'empty-relay-config'),
+  RELAYFLOWS_SLACK_MOCK: '1',
   // The daemon canonicalizes its data directory; use macOS's physical tmp path.
   TMPDIR: realpathSync('/tmp'),
 };
-const { JournalClient } = await import(pathToFileURL(join(source, 'packages/sdk/dist/index.js')));
 const gateway = 'examples/nabis-uc1/slack-event.mjs';
 let client;
-let ownedPid;
+let daemon;
 
 function execute(name, args, expected = 0) {
-  const child = spawnSync(process.execPath, args, {
-    cwd: source, env, encoding: 'utf8', timeout: 120_000, maxBuffer: 2 * 1024 * 1024,
-  });
-  const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
-  const variables = Object.entries(env).map(([key, value]) => `${key}=${quote(value)}`).join(' ');
-  const command = `env -i ${variables} ${[process.execPath, ...args].map(quote).join(' ')}`;
-  const capture = `UTC: ${new Date().toISOString()}\nCWD: ${source}\nSHA: ${pin}\nCOMMAND: ${command}\n` +
-    `EXIT: ${child.status}\nSTDOUT:\n${child.stdout ?? ''}\nSTDERR:\n${child.stderr ?? ''}`;
-  writeFileSync(join(output, `${name}.txt`), `${capture.trimEnd()}\n`);
-  assert.equal(child.status, expected, child.stderr || child.error?.message || child.stdout);
-  return JSON.parse(child.stdout);
+  return JSON.parse(captureCommand({ source, pin, output, name, executable: process.execPath, args, env, expected }));
 }
 
 async function history(runId) {
@@ -71,15 +64,38 @@ try {
   console.log('SYNTHETIC DEMO — UC1 pickup routing');
   console.log('Mock Slack, mock model responses, fixture approver, simulated shipment. Real local Flows journal.');
   console.log(`Pinned source: AgentWorkforce/flows@${pin}`);
+  console.log('Rebuilding the pinned Surface, SDK and daemon before importing generated code...');
+  assert.equal(realpathSync(join(source, 'packages/sdk/node_modules/@relayflows/surface')),
+    realpathSync(join(source, 'packages/surface')), 'Install the pinned local Surface into the SDK first');
+  for (const pkg of ['surface', 'sdk']) captureCommand({ source, pin, output,
+    name: `uc1-build-${pkg}`, executable: 'npm', args: ['run', 'build', '--prefix', `packages/${pkg}`], env });
+  const cargo = join(homedir(), '.cargo/bin/cargo');
+  assert.ok(existsSync(cargo), 'Build requires the existing Rust toolchain at ~/.cargo/bin/cargo');
+  captureCommand({ source: join(source, 'kernel'), pin, output, name: 'uc1-build-daemon',
+    executable: cargo, args: ['build', '--offline', '--locked', '-p', 'relayflowd'], env });
+  assertPinnedCheckout(source, pin);
+  const { JournalClient } = await import(pathToFileURL(join(source, 'packages/sdk/dist/index.js')));
   const verified = execute('uc1-verification', ['examples/nabis-uc1/verify.mjs']);
   writeFileSync(join(output, 'verification.json'), `${JSON.stringify(verified, null, 2)}\n`);
+  writeFileSync(join(output, 'verification-context.json'), JSON.stringify({
+    kind: 'context for unmodified pinned verifier stdout', sourceSha: pin,
+    verifierRun: verified.approved.runId, approvalIdentity: 'client_asserted fixture; not authenticated Slack',
+    note: 'The verifier summary omits attribution. The separate take records its full journal answer; these are different runs.',
+  }, null, 2) + '\n');
   console.log('Pinned verifier passed: rejection/repair, approval/decline, scope refusals, daemon restart.');
+  console.log('Approval identity is client asserted in every fixture run; no Slack authentication is demonstrated.');
+  const journalDir = join(state, 'journal');
+  daemon = spawn(env.RELAYFLOWD_BIN, ['--data-dir', journalDir, 'serve'], { env, stdio: 'ignore' });
+  await new Promise((resolve, reject) => { daemon.once('spawn', resolve); daemon.once('error', reject); });
+  for (let attempt = 0; !existsSync(join(journalDir, 'connection.json')); attempt++) {
+    assert.ok(attempt < 100 && daemon.exitCode === null, 'Owned demo daemon failed to start');
+    await delay(30);
+  }
+  assert.equal(JSON.parse(readFileSync(join(journalDir, 'connection.json'), 'utf8')).pid, daemon.pid);
   console.log('\nFixture Slack prompt: <@UBOTDEMO> nabis-uc1');
   const parked = execute('uc1-park', [gateway, join(fixtureDir, 'mention.json')], 3);
   assert.equal(parked.status, 'parked');
   assert.equal(parked.transport, 'mock');
-  const connection = JSON.parse(readFileSync(join(state, 'journal/connection.json'), 'utf8'));
-  ownedPid = connection.pid;
   client = new JournalClient(parked.socketPath);
   await client.connect(); await client.hello('nabis-record-uc1');
   const before = await history(parked.runId), completed = steps(before);
@@ -123,20 +139,7 @@ try {
   console.log('Runtime graph execution was real; graph content and all model responses came from fixtures.');
 } finally {
   client?.close();
-  if (!ownedPid) {
-    try { ownedPid = JSON.parse(readFileSync(join(state, 'journal/connection.json'), 'utf8')).pid; }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
-  }
-  if (ownedPid) {
-    process.kill(ownedPid, 'SIGTERM');
-    for (let attempt = 0; attempt < 30; attempt++) {
-      try { process.kill(ownedPid, 0); } catch (error) {
-        if (error.code === 'ESRCH') { console.log('Cleanup verified: owned demo daemon exited.'); ownedPid = undefined; break; }
-        throw error;
-      }
-      await delay(100);
-    }
-    assert.equal(ownedPid, undefined, 'Owned demo daemon did not exit');
-  }
+  console.log('Owned daemon cleanup: ' + await stopOwnedProcess(daemon));
+  captureCommand({ source, pin, output, name: 'source-status', executable: 'git', args: ['status', '--short'], env });
   console.log(`Retained synthetic journals and command captures: ${state}`);
 }

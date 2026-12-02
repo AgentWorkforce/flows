@@ -1,7 +1,8 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
 UTC: 2026-12-02T07:31:12.951Z
-CWD: /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source
+CWD: <WORKTREES>/nabis-uc1-source
 SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
-COMMAND: env -i PATH='/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/fixtures:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Users/khaliqgant/.local/share/vite-plus/bin:/Users/khaliqgant/.local/bin:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.173.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0S6BidQ:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg00sMdc0:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.172.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0RbUMVG:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.171.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg04qcG4H:/Users/khaliqgant/.codex/packages/app-server-daemon/releases/0.170.0-aarch64-apple-darwin/codex-path:/Users/khaliqgant/.codex/tmp/arg0-macos/codex-arg0MaCQoA:/opt/homebrew/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/codex-path:/Users/khaliqgant/.grok/bin:/Users/khaliqgant/.bun/bin:/opt/homebrew/sbin:/Users/khaliqgant/.omnara/bin:/Users/khaliqgant/.fly/bin:/Users/khaliqgant/.opencode/bin:/Users/khaliqgant/Library/pnpm:/Users/khaliqgant/miniforge3/bin:/opt/homebrew/opt/postgresql@15/bin:/Users/Shared/DBngin/postgresql/15.1/bin:/usr/local/sbin:/Users/khaliqgant/bin:/Users/khaliqgant/Projects/ai-tooling/agent-tools/brave-search:/Users/khaliqgant/Projects/ai-tooling/agent-tools/search-tools:/Users/khaliqgant/Projects/ai-tooling/agent-tools/browser-tools:/Users/khaliqgant/Projects/ai-tooling/agent-tools/vscode:/Users/khaliqgant/.rvm/bin' RELAYFLOWD_BIN='/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record-artifacts/uc1/take/state-6LUxbD' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record-artifacts/uc1/take/state-6LUxbD/empty-relay-config' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/verify.mjs'
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/uc1/take/state-6LUxbD' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/uc1/take/state-6LUxbD/empty-relay-config' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/verify.mjs'
 EXIT: 1
 STDOUT:
 
@@ -10,13 +11,13 @@ node:internal/modules/run_main:111
     triggerUncaughtException(
     ^
 
-AssertionError [ERR_ASSERTION]: {"ok":false,"command":"run","resolutions":[],"diagnostics":[{"severity":"refusal","kind":"daemon_start_timeout","message":"relayflowd did not start serving \"/tmp/relayflowd-fb1e0fdee27c.sock\" within 10000ms. Last output in \"/tmp/nabis-uc1-fsGuTg/journal/relayflowd.log\":\nrelayflowd: another relayflowd is already serving /tmp/nabis-uc1-fsGuTg/journal"}],"path":"/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/uc1.flow.ts","socketPath":"/tmp/relayflowd-fb1e0fdee27c.sock","request":"UC1-3f9d57368e0adee4","transport":"mock"}
+AssertionError [ERR_ASSERTION]: {"ok":false,"command":"run","resolutions":[],"diagnostics":[{"severity":"refusal","kind":"daemon_start_timeout","message":"relayflowd did not start serving \"/tmp/relayflowd-fb1e0fdee27c.sock\" within 10000ms. Last output in \"/tmp/nabis-uc1-fsGuTg/journal/relayflowd.log\":\nrelayflowd: another relayflowd is already serving /tmp/nabis-uc1-fsGuTg/journal"}],"path":"<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/uc1.flow.ts","socketPath":"/tmp/relayflowd-fb1e0fdee27c.sock","request":"UC1-3f9d57368e0adee4","transport":"mock"}
 
 
 2 !== 3
 
-    at send (file:///Volumes/Paris%20Drive/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/verify.mjs:45:10)
-    at async file:///Volumes/Paris%20Drive/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/verify.mjs:121:18 {
+    at send (file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:45:10)
+    at async file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:121:18 {
   generatedMessage: false,
   code: 'ERR_ASSERTION',
   actual: 2,

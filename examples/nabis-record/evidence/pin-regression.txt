@@ -1,4 +1,5 @@
-$ cd /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
 $ node --test examples/nabis-record/pinned-checkout.test.mjs
 ✔ pin refuses tracked source edits, including a staged edit hidden by its working copy (155.233625ms)
 ℹ tests 1
