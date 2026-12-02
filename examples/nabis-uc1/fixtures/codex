@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// MOCK Codex CLI. The demo still uses the real Flows agent worker and journal.
+const argv = process.argv.slice(2);
+if (argv[0] === '--version') {
+  console.log('codex-cli 0.154.0');
+} else if (argv[0] === 'login') {
+  console.log('Logged in using ChatGPT');
+} else {
+  const task = argv.at(-1);
+  if (task.includes('RELAYFLOWS_MODEL_READY')) {
+    console.log('RELAYFLOWS_MODEL_READY');
+  } else {
+    const contract = { ready: 'pickup-queue', held: 'manual-review', canceled: 'archive' };
+    let result;
+    if (task.startsWith('UC1 planner.')) {
+      result = { tasks: [
+        { id: 'exceptions', statuses: ['held', 'canceled'], dependsOn: ['baseline'] },
+        { id: 'baseline', statuses: ['ready'], dependsOn: [] },
+      ] };
+    } else if (task.startsWith('UC1 coder.')) {
+      const [, json] = /task (\{.*?\}) as a JSON routing table/u.exec(task);
+      const { statuses } = JSON.parse(json);
+      result = { rules: Object.fromEntries(statuses.filter(status => status !== 'held')
+        .map(status => [status, contract[status]])) };
+    } else if (task.startsWith('UC1 first review.')) {
+      result = { verdict: 'reject', finding: 'missing-held-route' };
+    } else if (task.startsWith('UC1 repair.')) {
+      result = { rules: contract };
+    } else if (task.startsWith('UC1 repaired review.')) {
+      result = { verdict: 'approve' };
+    } else {
+      throw new Error('Unexpected mock agent task.');
+    }
+    console.log(JSON.stringify({
+      type: 'item.completed', item: { id: 'fixture-response', type: 'agent_message', text: JSON.stringify(result) },
+    }));
+    console.log(JSON.stringify({
+      type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 0, output_tokens: 10 },
+    }));
+  }
+}

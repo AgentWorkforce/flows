@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeAuthoredFlow } from '../src/authored-flow-executor.js';
 import { JournalClient } from '../src/journal-client.js';
 import { socketPathFor } from '../src/daemon-connection.js';
+import { answerFlow } from '../src/cli/answer.js';
+import { runDirectFlow } from '../src/cli/direct-run.js';
 import { resumeFlow } from '../src/cli/run.js';
 import { runCli } from '../src/cli.js';
 import { preflightHelpers } from '../src/preflight.js';
@@ -118,6 +120,30 @@ describe('authored Slack helper effects', () => {
     expect(entries.filter(entry => entry.entry_type === 'effect.confirmed')).toHaveLength(1);
     expect(mockFiles(dataDir)).toEqual([`${step.id}.json`]);
     expect(network).not.toHaveBeenCalled();
+  });
+
+  it('resumes after a human answers when a Slack write before the wait is already complete', async () => {
+    vi.stubEnv('RELAYFLOWS_SLACK_MOCK', '1');
+    const dataDir = temporary();
+    await start(dataDir);
+    const fixture = join(dataDir, 'approval.flow.mjs');
+    mkdirSync(join(dataDir, 'node_modules/@relayflows'), { recursive: true });
+    symlinkSync(join(root, 'packages/sdk/node_modules/@relayflows/surface'), join(dataDir, 'node_modules/@relayflows/surface'));
+    writeFileSync(fixture, `import { flow } from '@relayflows/surface';
+export default flow('notify-then-approve', async f => {
+  const prompt = await f.slack.post('C1', 'Approve this demo?');
+  const approved = await f.human('Approve message ' + prompt.ts + '?', { to: 'slack:@U1' });
+  if (approved) await f.slack.reply('C1', prompt.ts, 'Approved');
+  f.done(approved ? 'success' : 'declined');
+});`);
+    const run = await runDirectFlow(fixture, '{}', dataDir);
+    expect(run.exitCode, JSON.stringify(run.report.diagnostics)).toBe(3);
+    expect(mockFiles(dataDir)).toHaveLength(1);
+    const { runId, humanWait } = run.report;
+    expect((await answerFlow(runId!, humanWait!.waitId, true, dataDir)).exitCode).toBe(0);
+    const resumed = await resumeFlow(runId!, dataDir);
+    expect(resumed.report).toMatchObject({ runId, completionReason: 'success', diagnostics: [] });
+    expect(mockFiles(dataDir)).toHaveLength(2);
   });
 
   it('refuses missing credentials before running the body while flows check warns', async () => {

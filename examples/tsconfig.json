@@ -25,6 +25,7 @@
     "stale-issues/*.ts",
     "self-improvement/*.ts",
     "task-graph/*.ts",
+    "nabis-uc1/*.ts",
     "pr-review-pipeline/*.ts",
     "pr-reviewer/*.ts",
     "dependency-upgrade-bot/*.ts",

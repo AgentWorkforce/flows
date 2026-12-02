@@ -1,0 +1,4 @@
+{
+  "cli": "./agent-cli/codex",
+  "models": ["gpt-6-astra"]
+}
