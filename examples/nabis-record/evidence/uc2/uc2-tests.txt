@@ -1,14 +1,17 @@
 REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
-UTC: 2026-12-02T07:53:06.812Z
+UTC: 2026-12-02T08:10:21.728Z
 CWD: <WORKTREES>/nabis-intake-source
 SHA: 89547eac169d3833d2db6c9cac298fe2b649d2d0
 COMMAND: env -i PATH='<EXECUTABLE_PATH>' '/opt/homebrew/Cellar/node/26.11.1/bin/node' '--test' 'demos/nabis-intake/intake.test.mjs'
 EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
 STDOUT:
-✔ the replay routes only the exact top-level test message (1.637083ms)
-✔ the Relayfile adapter requires the approved path, channel and matching unedited human message (0.497875ms)
-✔ review excludes an uncorroborated phone and recomputes CRM dedupe from the fixture (1.060375ms)
-✔ zero CRM matches creates a proposed record and multiple matches require human dedupe (0.578625ms)
+✔ the replay routes only the exact top-level test message (1.835416ms)
+✔ the Relayfile adapter requires the approved path, channel and matching unedited human message (0.558125ms)
+✔ review excludes an uncorroborated phone and recomputes CRM dedupe from the fixture (1.07825ms)
+✔ zero CRM matches creates a proposed record and multiple matches require human dedupe (0.639334ms)
 ℹ tests 4
 ℹ suites 0
 ℹ pass 4
@@ -16,6 +19,6 @@ STDOUT:
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 56.967375
+ℹ duration_ms 61.892834
 
 STDERR:

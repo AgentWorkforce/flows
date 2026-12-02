@@ -1,9 +1,12 @@
 REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
-UTC: 2026-12-02T07:52:51.283Z
+UTC: 2026-12-02T08:10:06.012Z
 CWD: <WORKTREES>/nabis-uc1-source
 SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
-COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/successor/uc1/take/state-2OY5bC' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/successor/uc1/take/state-2OY5bC/empty-relay-config' RELAYFLOWS_SLACK_MOCK='1' TMPDIR='/private/tmp' 'npm' 'run' 'build' '--prefix' 'packages/surface'
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take/state-46wRoM' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take/state-46wRoM/empty-relay-config' RELAYFLOWS_SLACK_MOCK='1' TMPDIR='/private/tmp' 'npm' 'run' 'build' '--prefix' 'packages/surface'
 EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
 STDOUT:
 
 > @relayflows/surface@3.0.0 build

@@ -1,13 +1,14 @@
 # Review follow-up
 
 Successor takes rebuild and exercise the same pinned demo revisions. UC1 run
-`01M8TVWFRH6DVKR00X95T6VVC0` held `human-8` and recorded a client-asserted fixture
-answer before simulated shipment. UC2 shared review `253790575393587200` has
+`01M8TWW221DA9Y8MWSM3F7V22T` held `human-8` and recorded a client-asserted fixture
+answer before simulated shipment. UC2 shared review `253794916258074624` has
 four read handoffs and both named viewers' observations/replies. Both wrappers
-exited 0. Their current casts last 28.341s and 26.623s, including source builds.
+exited 0. Their current casts last 28.043s and 26.834s, including source builds.
 
-`evidence/review-regressions.txt` captures four passing regression tests.
-`evidence/capture-audit.txt` captures unchanged raw/published cast event timing
+`evidence/review-regressions.txt` captures six passing regression tests.
+`evidence/capture-audit.txt` captures matching complete redacted event payloads,
+retained headers and raw/published cast event timing
 and successful generated-player JavaScript parsing; browser rendering is not
 claimed. Each case's `source-status.txt` records its own CWD, command, exit 0
 and empty stdout. Build commands/output are next to each take.
@@ -31,3 +32,15 @@ and empty stdout. Build commands/output are next to each take.
 
 All takes remain synthetic. Live Slack and merge holds remain. No prospect
 delivery, hosted execution, Cloud mirroring, CRM write or shipment API occurred.
+
+## Second feedback round
+
+| Review comment | Disposition and evidence |
+| --- | --- |
+| 4766456562: optional command header | Publisher preserves a missing optional `command`; regression exercises a valid header without it. |
+| 4766456585: output provenance | `audit-captures.mjs` compares complete published events against raw events after declared redactions, plus retained header fields. Negative test replaces payload text while retaining time/type and is rejected. Current audit passed both takes. |
+| 4766456592: un-emitted verifier cases | Narrowed runbook/summary claims to emitted fields: approval, decline, refusal list and restart. Duplicate/competing decision assertions are not claimed as separately emitted results. Raw pinned verifier output remains intact. |
+| 4766456598: post-run cleanliness | Both wrappers call the pinned-source guard after writing their status captures. Fresh full takes passed these postconditions. |
+| 4766456613: ignored SIGTERM | Cleanup escalates to SIGKILL only through the owned ChildProcess handle, then waits for exit. A regression child with an installed SIGTERM-ignore handler was force-stopped. |
+| 4766456625: reused reply receipts | Shared-review validation requires both reply IDs and the root post ID to be distinct. Regression rejects a duplicated reply and a root-post ID used as a reply. |
+| 4766456637: failed command diagnostics | Captures now record signal, error message and error code alongside exit status. ENOENT spawn and ETIMEDOUT/SIGTERM tests passed. |

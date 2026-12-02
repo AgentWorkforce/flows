@@ -12,45 +12,45 @@
     {
       "from": "uc2-slack-router",
       "to": "uc2-researcher",
-      "messageId": "253790574294679552",
-      "deliveryId": "del_253790574294679553",
+      "messageId": "253794915159166976",
+      "deliveryId": "del_253794915159166977",
       "state": "read"
     },
     {
       "from": "uc2-researcher",
       "to": "uc2-crm-drafter",
-      "messageId": "253790574638612480",
-      "deliveryId": "del_253790574638612481",
+      "messageId": "253794915494711296",
+      "deliveryId": "del_253794915494711297",
       "state": "read"
     },
     {
       "from": "uc2-crm-drafter",
       "to": "uc2-independent-reviewer",
-      "messageId": "253790574995128320",
-      "deliveryId": "del_253790574995128321",
+      "messageId": "253794915868004352",
+      "deliveryId": "del_253794915868004353",
       "state": "read"
     },
     {
       "from": "uc2-independent-reviewer",
       "to": "uc2-slack-router",
-      "messageId": "253790575318089728",
-      "deliveryId": "del_253790575318089729",
+      "messageId": "253794916161605632",
+      "deliveryId": "del_253794916161605633",
       "state": "read"
     }
   ],
   "sharedReview": {
     "channel": "uc2-local-review",
-    "messageId": "253790575393587200",
+    "messageId": "253794916258074624",
     "viewers": [
       {
         "name": "uc2-presenter",
-        "observed": "253790575393587200",
-        "reply": "253790575699771392"
+        "observed": "253794916258074624",
+        "reply": "253794916534898688"
       },
       {
         "name": "uc2-teammate",
-        "observed": "253790575393587200",
-        "reply": "253790575645245440"
+        "observed": "253794916258074624",
+        "reply": "253794916547481600"
       }
     ]
   },

@@ -1,9 +1,12 @@
 REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
-UTC: 2026-12-02T07:53:08.460Z
+UTC: 2026-12-02T08:10:23.400Z
 CWD: <WORKTREES>/nabis-intake-source
 SHA: 89547eac169d3833d2db6c9cac298fe2b649d2d0
 COMMAND: env -i PATH='<EXECUTABLE_PATH>' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'demos/nabis-intake/run.mjs'
 EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
 STDOUT:
 {
   "mode": "Synthetic intake demo",
@@ -19,45 +22,45 @@ STDOUT:
     {
       "from": "uc2-slack-router",
       "to": "uc2-researcher",
-      "messageId": "253790574294679552",
-      "deliveryId": "del_253790574294679553",
+      "messageId": "253794915159166976",
+      "deliveryId": "del_253794915159166977",
       "state": "read"
     },
     {
       "from": "uc2-researcher",
       "to": "uc2-crm-drafter",
-      "messageId": "253790574638612480",
-      "deliveryId": "del_253790574638612481",
+      "messageId": "253794915494711296",
+      "deliveryId": "del_253794915494711297",
       "state": "read"
     },
     {
       "from": "uc2-crm-drafter",
       "to": "uc2-independent-reviewer",
-      "messageId": "253790574995128320",
-      "deliveryId": "del_253790574995128321",
+      "messageId": "253794915868004352",
+      "deliveryId": "del_253794915868004353",
       "state": "read"
     },
     {
       "from": "uc2-independent-reviewer",
       "to": "uc2-slack-router",
-      "messageId": "253790575318089728",
-      "deliveryId": "del_253790575318089729",
+      "messageId": "253794916161605632",
+      "deliveryId": "del_253794916161605633",
       "state": "read"
     }
   ],
   "sharedReview": {
     "channel": "uc2-local-review",
-    "messageId": "253790575393587200",
+    "messageId": "253794916258074624",
     "viewers": [
       {
         "name": "uc2-presenter",
-        "observed": "253790575393587200",
-        "reply": "253790575699771392"
+        "observed": "253794916258074624",
+        "reply": "253794916534898688"
       },
       {
         "name": "uc2-teammate",
-        "observed": "253790575393587200",
-        "reply": "253790575645245440"
+        "observed": "253794916258074624",
+        "reply": "253794916547481600"
       }
     ]
   },
@@ -112,72 +115,72 @@ STDOUT:
 
 STDERR:
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574168850432',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143552',
   provider_name: 'default',
-  agent_id: '253790574168850432',
-  delivery_id: 'del_253790574294679553'
+  agent_id: '253794915029143552',
+  delivery_id: 'del_253794915159166977'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574194016256',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915087863808',
   provider_name: 'default',
-  agent_id: '253790574194016256',
-  delivery_id: 'del_253790574638612481'
+  agent_id: '253794915087863808',
+  delivery_id: 'del_253794915494711297'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574168850433',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915003977728',
   provider_name: 'default',
-  agent_id: '253790574168850433',
-  delivery_id: 'del_253790574995128321'
+  agent_id: '253794915003977728',
+  delivery_id: 'del_253794915868004353'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790573552287744',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
   provider_name: 'default',
-  agent_id: '253790573552287744',
-  delivery_id: 'del_253790575318089729'
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916161605633'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574164656128',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143553',
   provider_name: 'default',
-  agent_id: '253790574164656128',
-  delivery_id: 'del_253790575393587200_253790574164656128'
+  agent_id: '253794915029143553',
+  delivery_id: 'del_253794916258074624_253794915029143553'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574202404864',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915041726464',
   provider_name: 'default',
-  agent_id: '253790574202404864',
-  delivery_id: 'del_253790575393587200_253790574202404864'
+  agent_id: '253794915041726464',
+  delivery_id: 'del_253794916258074624_253794915041726464'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790573552287744',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
   provider_name: 'default',
-  agent_id: '253790573552287744',
-  delivery_id: 'del_253790575645245440_253790573552287744'
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916534898688_253794914379026432'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574202404864',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915041726464',
   provider_name: 'default',
-  agent_id: '253790574202404864',
-  delivery_id: 'del_253790575645245440_253790574202404864'
+  agent_id: '253794915041726464',
+  delivery_id: 'del_253794916534898688_253794915041726464'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790573552287744',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
   provider_name: 'default',
-  agent_id: '253790573552287744',
-  delivery_id: 'del_253790575699771392_253790573552287744'
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916547481600_253794914379026432'
 }
 [delivery.route] provider not delivery-ready; delivery deferred {
-  workspace_id: '253790573124468736',
-  node_id: 'node_direct_253790574164656128',
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143553',
   provider_name: 'default',
-  agent_id: '253790574164656128',
-  delivery_id: 'del_253790575699771392_253790574164656128'
+  agent_id: '253794915029143553',
+  delivery_id: 'del_253794916547481600_253794915029143553'
 }

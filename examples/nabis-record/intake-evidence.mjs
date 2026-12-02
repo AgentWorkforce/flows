@@ -9,4 +9,6 @@ export function assertSharedReview(review) {
     id(viewer.observed); id(viewer.reply);
     assert.equal(viewer.observed, review.messageId);
   }
+  assert.equal(new Set([review.messageId, ...review.viewers.map(viewer => viewer.reply)]).size, 3,
+    'Viewer reply receipts must be distinct from each other and the review post');
 }

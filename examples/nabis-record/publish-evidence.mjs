@@ -17,7 +17,7 @@ export function redactText(text) {
 export function redactCapture(text, extension) {
   if (extension === 'cast') {
     const [header, ...events] = text.trimEnd().split('\n').map(JSON.parse);
-    header.command = redactText(header.command);
+    if (typeof header.command === 'string') header.command = redactText(header.command);
     header.redactions = 'Machine path aliases and executable search paths; event times preserved';
     return [header, ...events.map(event => [event[0], event[1], redactText(event[2])])]
       .map(value => JSON.stringify(value)).join('\n') + '\n';

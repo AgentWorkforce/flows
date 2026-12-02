@@ -14,12 +14,13 @@ Successor take commands and output:
   output (build-surface.txt, build-sdk.txt, build-daemon.txt).
   verification.txt/.json contain the pinned verifier's literal command/output.
   park.txt records exit 3; answer.txt records exit 0.
-  take.json records run 01M8TVWFRH6DVKR00X95T6VVC0 and wait human-8.
+  take.json records run 01M8TWW221DA9Y8MWSM3F7V22T and wait human-8.
   The actual local wait was held for five seconds, then answered by a
   client_asserted fixture. A simulated-shipment receipt followed.
-  The verifier's own distinct run passed approval, decline, duplicate and
-  competing decisions, invalid scope/actor/thread/stale/bot replies and
-  daemon restart. verification-context.json labels its raw summary's omitted
+  The verifier's own distinct run emitted approval, decline,
+  invalid scope/actor/thread/stale/bot refusals and daemon restart results.
+  Other source assertions are not claimed as separately emitted case results.
+  verification-context.json labels its raw summary's omitted
   attribution; no attribution field was invented inside the raw result.
   Owned daemon cleanup returned terminated using its ChildProcess handle.
 - UC2: evidence/uc2/terminal.txt and terminal.cast; wrapper exit 0.
@@ -27,7 +28,7 @@ Successor take commands and output:
   uc2-tests.txt captures four passing fixture tests.
   uc2-run.txt and uc2-replay.json record four read handoffs and two named
   viewers with non-empty shared-review, observation and reply IDs.
-  Shared review: 253790575393587200. draft_only; zero CRM writes.
+  Shared review: 253794916258074624. draft_only; zero CRM writes.
   Five-second pause is a presenter cue, not a durable wait.
 
 Separate clean-source evidence:
@@ -49,7 +50,17 @@ node --test examples/nabis-record/pinned-checkout.test.mjs examples/nabis-record
 Captured output: evidence/review-regressions.txt.
 Covers clean/wrong pins, staged/unstaged/hidden tracked edits, malformed shared
 review IDs/replies/viewers, path redaction with cast timing/receipt retention,
-and cleanup of live/already-exited owned children.
+and cleanup of live/already-exited/SIGTERM-ignoring owned children. Additional
+cases cover missing optional cast command metadata, edited output payloads,
+distinct viewer reply IDs, failed spawn and timeout signal/error diagnostics.
+Six regression tests passed; captures include the full runner output.
+
+Payload provenance audit:
+node examples/nabis-record/audit-captures.mjs "$ARTIFACT_ROOT" examples/nabis-record/evidence
+Captured command/output: evidence/capture-audit.txt.
+Both cases matched complete raw event payloads after documented redactions,
+event times/types and retained header fields. Altered payload rejection is
+covered by the regression suite. Both post-run source guards also passed.
 
 Historical contract run at recording base fa65e6820a361dba12837eb19799a817f164f1d4:
 Scope: local loopback/fake-mount tests, not the two demo source revisions.

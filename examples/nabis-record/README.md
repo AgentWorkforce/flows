@@ -76,11 +76,14 @@ node examples/nabis-record/publish-evidence.mjs "$ARTIFACT_ROOT/uc1" examples/na
 node examples/nabis-record/publish-evidence.mjs "$ARTIFACT_ROOT/uc2" examples/nabis-record/evidence/uc2 UC2
 node examples/nabis-record/render-cast.mjs examples/nabis-record/evidence/uc1/terminal.cast "$ARTIFACT_ROOT/uc1/playback.html" UC1
 node examples/nabis-record/render-cast.mjs examples/nabis-record/evidence/uc2/terminal.cast "$ARTIFACT_ROOT/uc2/playback.html" UC2
+node examples/nabis-record/audit-captures.mjs "$ARTIFACT_ROOT" examples/nabis-record/evidence
 ```
 
 Raw captures and journals remain in the private artifact directory. The
 publisher copies an explicit file list, masks machine usernames, path aliases
 and executable search paths, and preserves cast event times and receipt IDs.
+The audit compares complete event payloads after those documented redactions,
+as well as event timing/types and retained header fields.
 Logical home checkout paths and physical volume paths normalize to one
 `<WORKTREES>` root. Published command captures are transparently redacted;
 replace placeholders with your configured locations when reproducing them.
@@ -126,12 +129,16 @@ been exercised in this session; generated JavaScript syntax is checked.
    `slack:@UAPPROVER1` identity and **client-asserted** attribution, followed
    by one `simulate-ship` receipt. No shipment API is called.
 7. Show the mock Slack reply in the same fixture thread: **Done**, **Next**,
-   **Blocked**. The separate verifier also tests decline/no shipment,
-   duplicates, competing decisions, wrong scope/actor/thread, stale/bot replies
-   and resumption after its own daemon restart.
+   **Blocked**. The separate verifier's captured summary records decline/no
+   shipment, wrong scope/actor/thread, stale/bot refusals and resumption after
+   its own daemon restart. Other source assertions are not claimed as separate
+   emitted case results.
 8. Show cleanup of the daemon owned by this wrapper. Cleanup uses the spawned
    ChildProcess handle, never a stale PID read from a connection file. An
-   already-exited child is accepted. Retain the take's synthetic journals.
+   already-exited child is accepted. After a bounded grace period, a child that
+   ignores SIGTERM receives SIGKILL through the same owned handle. Retain the
+   take's synthetic journals. Both wrappers enforce source cleanliness again
+   after recording their post-run status capture.
 
 ## UC2 recording steps
 

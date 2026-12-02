@@ -61,4 +61,5 @@ console.log('\nFINAL — SYNTHETIC: reviewed draft only, unsupported phone omitt
 console.log('Slack input and CRM are fixtures. Hosted execution and live Slack remain unverified.');
 console.log('Pinned demo cleanup returned; child processes and in-memory workspace are closed by its finally block.');
 captureCommand({ source, pin, output, name: 'source-status', executable: 'git', args: ['status', '--short'], env });
+assertPinnedCheckout(source, pin);
 console.log(`Captured commands, output and receipts: ${output}`);

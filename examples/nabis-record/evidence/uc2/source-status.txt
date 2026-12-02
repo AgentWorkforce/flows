@@ -1,9 +1,12 @@
 REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
-UTC: 2026-12-02T07:53:16.376Z
+UTC: 2026-12-02T08:10:31.311Z
 CWD: <WORKTREES>/nabis-intake-source
 SHA: 89547eac169d3833d2db6c9cac298fe2b649d2d0
 COMMAND: env -i PATH='<EXECUTABLE_PATH>' 'git' 'status' '--short'
 EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
 STDOUT:
 
 STDERR:

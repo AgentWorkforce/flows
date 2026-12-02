@@ -141,5 +141,6 @@ try {
   client?.close();
   console.log('Owned daemon cleanup: ' + await stopOwnedProcess(daemon));
   captureCommand({ source, pin, output, name: 'source-status', executable: 'git', args: ['status', '--short'], env });
+  assertPinnedCheckout(source, pin);
   console.log(`Retained synthetic journals and command captures: ${state}`);
 }

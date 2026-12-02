@@ -1,7 +1,7 @@
 {
   "kind": "context for unmodified pinned verifier stdout",
   "sourceSha": "70f329dfbfcd16ce651ab676bd0b5bd17a36ef21",
-  "verifierRun": "01M8TVW80EW89NZNWZ3NZDB8NA",
+  "verifierRun": "01M8TWVT5GX23YTFD4JZAFBCAY",
   "approvalIdentity": "client_asserted fixture; not authenticated Slack",
   "note": "The verifier summary omits attribution. The separate take records its full journal answer; these are different runs."
 }
