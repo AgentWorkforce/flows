@@ -143,7 +143,14 @@ export default flow('notify-then-approve', async f => {
     expect((await answerFlow(runId!, humanWait!.waitId, true, dataDir)).exitCode).toBe(0);
     const resumed = await resumeFlow(runId!, dataDir);
     expect(resumed.report).toMatchObject({ runId, completionReason: 'success', diagnostics: [] });
-    expect(mockFiles(dataDir)).toHaveLength(2);
+    const captures = mockFiles(dataDir).map(file =>
+      JSON.parse(readFileSync(join(dataDir, 'mock-writeback/slack', file), 'utf8')));
+    const post = captures.find(capture => capture.verb === 'post');
+    expect(post).toMatchObject({ text: 'Approve this demo?' });
+    expect(captures).toEqual(expect.arrayContaining([
+      expect.objectContaining({ verb: 'reply', text: 'Approved', thread_ts: post.receipt.externalId }),
+    ]));
+    expect(captures).toHaveLength(2);
   });
 
   it('refuses missing credentials before running the body while flows check warns', async () => {

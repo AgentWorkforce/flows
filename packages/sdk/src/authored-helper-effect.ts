@@ -102,8 +102,9 @@ async function driveHelperEffect(
     await releaseHelperReceiptWaits(journal, runId);
     const outcome = await journal.runResume(runId);
     if (outcome.status === 'completed') {
-      // No dispatch follows a memoized effect. Settle the dispatch promise
-      // so the authored operation has no derived work left on replay.
+      // No dispatch follows a memoized effect. The authored lifecycle tracks
+      // the pending promise from completed.catch() as derived work even when
+      // this function returns without awaiting completed.
       resolve();
       return;
     }

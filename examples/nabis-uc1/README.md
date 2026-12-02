@@ -53,12 +53,15 @@ and web search disabled. See the recorded
 
 The real-agent receipt was captured on Node 26.8.1. The following two commands
 were used with `UC1_SLACK_MODE=mock`, the team and channel from the fixture,
-approver `UAPPROVER1`, and a fresh state directory. The second file held a
-mock Slack `message` callback from `UAPPROVER1` in the fixture
-thread with the text `approve UC1-3f9d57368e0adee4`.
+approver `UAPPROVER1`, and a fresh state directory. The checked-in approval
+fixture reproduces the mock Slack reply.
 
 ```sh
+export UC1_SLACK_MODE=mock
+export UC1_SLACK_TEAM=TUC1DEMO UC1_SLACK_CHANNEL=CUC1DEMO UC1_SLACK_APPROVER=UAPPROVER1
+export UC1_STATE_DIR="$(mktemp -d)"
 node examples/nabis-uc1/slack-event.mjs examples/nabis-uc1/fixtures/mention.json
+cp examples/nabis-uc1/fixtures/approve.json "$UC1_STATE_DIR/approve.json"
 node examples/nabis-uc1/slack-event.mjs "$UC1_STATE_DIR/approve.json"
 ```
 
@@ -66,6 +69,8 @@ The mock-agent verification passed on Node 22.23.3. Later real-agent reruns
 on Node 22 and Node 26 received Codex provider rate limits before completing.
 A separate mock run also resumed approval successfully after stopping the
 local daemon while the run was parked.
+The [SDK regression receipt](verification/helper-resume-regression.txt)
+shows the failure without the helper replay fix and the pass with it restored.
 
 The checkout's signed-in CLI can report regular `flows run` and `flows resume`
 invocations to Cloud even when `FLOWS_CLOUD_MIRROR=0`. Use the event bridge
