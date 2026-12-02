@@ -23,7 +23,7 @@ or enable Cloud mirroring for this recording.
 | Item | Pin / status |
 | --- | --- |
 | Recording base | `AgentWorkforce/flows@fa65e6820a361dba12837eb19799a817f164f1d4` |
-| Flow owner | `nabis-demo-flow`; exact script/SHA requested |
+| Flow owner | `AgentWorkforce/flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21`, `demo/nabis-flow/uc1`, [PR #718](https://github.com/AgentWorkforce/flows/pull/718); review/CI pending when inspected |
 | Intake owner | `AgentWorkforce/relay@89547eac169d3833d2db6c9cac298fe2b649d2d0`, `demo/nabis-intake`, [held PR #2343](https://github.com/AgentWorkforce/relay/pull/2343) |
 | Approved test Slack workspace/channel ID | Not supplied; live take blocked |
 | Hosted deployment/runtime pin | Not inspected; no hosted availability claim |
@@ -62,8 +62,8 @@ of every dependency used in a take.
 
 ## Two-take sequence
 
-UC1's exact flow manifest is pending. The table is the intended full sequence;
-each take must identify the subset its source actually implements.
+The table is the intended full sequence; each take identifies the subset its
+source actually implements. Both recordings use fixtures; live Slack remains held.
 
 | Beat | Operator action | Evidence to show |
 | --- | --- | --- |
@@ -82,6 +82,80 @@ say what decision is waiting and why. Do not narrate a timeout, a printed
 question, or an automatic `yes` as a real human approval. If Slack answer
 routing is unverified, demonstrate a supported local answer path and label it;
 do not imply in-thread routing was proven.
+
+### UC1 — pickup routing, intentional rejection and durable wait
+
+Pinned source: [UC1 README at 70f329df](https://github.com/AgentWorkforce/flows/blob/70f329dfbfcd16ce651ab676bd0b5bd17a36ef21/examples/nabis-uc1/README.md).
+This is an unmerged demo revision, not a shipped/deployed feature claim.
+Use a separate detached worktree from the existing `flows` checkout. Build
+the pinned surface, SDK and daemon using the owner's setup commands. On Finn,
+Cargo is `/Users/khaliqgant/.cargo/bin/cargo` and the built daemon is
+`<uc1-checkout>/kernel/target/debug/relayflowd`. Do not reuse the machine's
+unidentified installed Flows executable. The fixture path needs no model login.
+
+```sh
+node examples/nabis-record/rehearse-flow.mjs \
+  /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source \
+  /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record-artifacts/uc1/take
+```
+
+The wrapper checks the exact source pin, runs `examples/nabis-uc1/verify.mjs`,
+then records a separate take through the local event bridge. Its subprocesses
+inherit only the explicit fixture scope, executable path and pinned daemon
+location. The bridge uses the SDK lifecycle directly; it creates no observer
+or Cloud mirror. The verifier also checks that its Cloud mirror ledger is absent.
+On macOS the wrapper resolves source/output paths physically and sets
+`TMPDIR` to the physical `/tmp` path (`/private/tmp`). The initial clean-env
+attempt used `/tmp` and failed daemon attachment; its captured failure is in
+`evidence/uc1/initial-failure/`. The successful take uses the same source pin
+with that environment correction. No demo source patch was applied.
+
+1. Show `[SYNTHETIC]` and the fixture mention `<@UBOTDEMO> nabis-uc1`.
+   `TUC1DEMO`, `CUC1DEMO`, `UFIXTURE1` and `UAPPROVER1` are fictional IDs.
+   A future live take uses `@YourSlackApp nabis-uc1` in the approved test channel.
+2. Show the planner's JSON task graph and coder execution order. The mock
+   planner returns `baseline → exceptions`. The authored script defines the
+   planner/coder/reviewer/repair roles; task graph content comes from a runtime
+   response. In this recording that response is a fixed model fixture.
+3. Show the intentional defect: first-pass coders omit the `held` route.
+   The reviewer returns `reject / missing-held-route`. Show the repair table:
+   `ready → pickup-queue`, `held → manual-review`, `canceled → archive`.
+4. Show the second reviewer approving and the deterministic exact-table checks
+   passing. These conditions are scripted gates; the live-agent mode would
+   produce candidate values at runtime. This recording uses mock agents.
+5. Show the actual local journal's open `f.human` wait, run ID and question.
+   Hold it for five seconds while no simulated shipment step exists. Narrate:
+   **“The workflow is parked. A designated approver must decide before the
+   simulated shipment. This take will use a synthetic fixture answer.”**
+6. Apply the fixture reply `approve <request-from-this-run>` to the bridge.
+   Show the journaled `slack:@UAPPROVER1` fixture attribution and the resumed
+   `simulate-ship` receipt. No shipment API is invoked. This proves the local
+   wait/answer path with a synthetic actor, not a human's actual approval.
+7. Show the mock Slack summary in the same fixture thread: **Done**, **Next**,
+   **Blocked**. The verifier separately covers decline with no simulated ship,
+   duplicate delivery, competing decisions, wrong scope/actor/thread, stale and
+   bot replies, and approval after stopping/restarting its own daemon.
+8. Stop the take's own daemon, verify its PID exited, and retain its synthetic
+   journal directory for review. Do not stop any shared daemon or integration.
+
+The live bridge expects an existing trusted producer to authenticate Slack
+callbacks. The bridge itself is a local consumer, not an HTTP endpoint that
+verifies Slack signatures. Workspace/channel/approver IDs alone do not provide
+that ingress. Keep live posts held until the approved sender and channel,
+authenticated ingress, and existing writeback mount are all identified.
+
+UC1's `terminal.cast` is a terminal recording of the local fixture take, with
+an actual durable wait during the visible pause. UC2's pause below is only a
+presenter cue. Neither recording shows Slack's UI or hosted execution.
+
+UC1 captures are in `evidence/uc1/`: the recording/transcript, pinned verifier
+receipt and output, separate park/answer output, and `take.json` for the actual
+recorded run. Generate its offline player with:
+
+```sh
+node examples/nabis-record/render-cast.mjs \
+  examples/nabis-record/evidence/uc1/terminal.cast /path/to/uc1-playback.html UC1
+```
 
 ### UC2 — synthetic contact intake
 
@@ -138,7 +212,7 @@ Generate an offline HTML player from the recording:
 
 ```sh
 node examples/nabis-record/render-cast.mjs \
-  examples/nabis-record/evidence/uc2/terminal.cast /path/to/uc2-playback.html
+  examples/nabis-record/evidence/uc2/terminal.cast /path/to/uc2-playback.html UC2
 ```
 
 The player replays captured terminal output; it is not a recording of Slack's
@@ -157,7 +231,9 @@ task using runtime input. This flow's roles, ordering, verification checks,
 repair limits and approval boundary are authored control flow. Showing a
 specialist handoff does not establish that a model invented the team. If the
 demo uses fixed responses, say so; it demonstrates the script, not live model
-reasoning. RFC-0001 §1 defines a Relayflow as a deterministic script composing
+reasoning. UC1 consumes a planner response for task IDs and dependency order;
+our take supplies that response from a fixture. UC2's roles and research use
+deterministic fixture code. RFC-0001 §1 defines a Relayflow as a deterministic script composing
 agentic primitives; inspect the actual demo source to explain its choices.
 
 **Are the gates scripted?** The acceptance conditions and approval boundary

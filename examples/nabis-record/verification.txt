@@ -33,7 +33,7 @@ Recording preflight:
 - A terminal recorder exists at docs/evidence/ws13/record.py.
 - A live test Slack channel has not been supplied/approved.
 - UC2 source received and replayed: relay@89547eac169d3833d2db6c9cac298fe2b649d2d0.
-- UC1 exact flow source requested from owner; not yet supplied.
+- UC1 source rehearsed: flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21.
 - No Slack message sent; no hosted run, mirror, deployment or customer data used.
 
 UC2 captured rehearsal:
@@ -56,3 +56,26 @@ COMMAND: pgrep -fl '/flows-wt/nabis-intake-source/demos/nabis-intake/agent.mjs'
 EXIT: 1
 CAPTURED OUTPUT: (empty)
 Meaning: no matching UC2 child processes were found after rehearsal.
+
+UC1 captured rehearsal:
+Source: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21 (PR #718 head inspected).
+The earlier 31e0ab65 revision cited by Skip was not rehearsed on this machine.
+See evidence/uc1/terminal.txt for recording command/output and exit 0,
+verification.txt/.json for the pinned verifier's command/output and receipts,
+park.txt (exit 3), answer.txt (exit 0), and take.json for the recorded run.
+The verifier passed approval, decline, duplicate/competing decisions, invalid
+scope/actor/thread/stale/bot replies, and answer after daemon restart.
+The separate take held an actual local durable wait for five seconds before
+supplying a fixture answer. The simulated shipment appeared only afterward.
+The wrapper verified that its owned daemon PID exited; synthetic journals
+remain at the path printed in the transcript.
+
+The initial attempt failed daemon attachment with /tmp under a clean env.
+Its literal command/output are retained in evidence/uc1/initial-failure/.
+The successful attempt resolves physical paths and uses TMPDIR=/private/tmp.
+No source changes or hosted/Slack actions were used to resolve the failure.
+
+Both source worktrees reported clean after builds/rehearsal:
+COMMAND: git status --short
+EXIT: 0
+CAPTURED OUTPUT: (empty)

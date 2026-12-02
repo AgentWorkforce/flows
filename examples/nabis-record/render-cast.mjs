@@ -1,8 +1,12 @@
 // Package an actual asciicast terminal capture as an offline HTML playback.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-const [input, output] = process.argv.slice(2);
-assert.ok(input && output, 'Usage: node render-cast.mjs INPUT.cast OUTPUT.html');
+const [input, output, useCase] = process.argv.slice(2);
+assert.ok(input && output && ['UC1', 'UC2'].includes(useCase),
+  'Usage: node render-cast.mjs INPUT.cast OUTPUT.html UC1|UC2');
+const description = useCase === 'UC1'
+  ? 'Mock Slack, model responses and approver; simulated shipment. Real local Flows journal and durable wait, answered by a fixture. Hosted execution and live Slack are unverified.'
+  : 'Fixture Slack/CRM; scripted roles; real local Relay handoffs. The presenter pause is a recording cue. Hosted execution, live Slack and durable human approval are unverified.';
 const [header, ...events] = readFileSync(input, 'utf8').trim().split('\n').map(JSON.parse);
 assert.equal(header.version, 2);
 assert.ok(events.every(e => Array.isArray(e) && typeof e[0] === 'number' && e[1] === 'o'));
@@ -17,9 +21,8 @@ strong{color:#ffcc7a}button,select,input{font:inherit}button,select{padding:8px 
 input{width:48%;vertical-align:middle}pre{padding:22px;background:#080c13;border:1px solid #3c485f;
 white-space:pre-wrap;overflow-wrap:anywhere;min-height:420px;font:15px/1.6 ui-monospace,monospace}
 </style><main>
-<h1>Recorded terminal rehearsal</h1>
-<p><strong>SYNTHETIC DEMO.</strong> Fixture Slack/CRM; scripted roles; real local Relay handoffs.
-The presenter pause is a recording cue. Hosted execution, live Slack and durable human approval are unverified.</p>
+<h1>${useCase} — recorded terminal rehearsal</h1>
+<p><strong>SYNTHETIC DEMO.</strong> ${description}</p>
 <button id="play">Play</button><button id="restart">Restart</button>
 <label>Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option></select></label>
 <input id="seek" aria-label="Recording position" type="range" min="0" step="0.01"><span id="time"></span>

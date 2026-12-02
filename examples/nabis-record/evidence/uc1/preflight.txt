@@ -1,0 +1,15 @@
+SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+CWD: /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source
+
+COMMAND: env -i PATH=/opt/homebrew/bin:/usr/bin:/bin RELAYFLOWS_SLACK_MOCK=1 node packages/sdk/dist/cli.js check --json examples/nabis-uc1/uc1.flow.ts
+EXIT: 0
+CAPTURED OUTPUT:
+WARNING [daemon_unvalidated] relayflowd: authored body. Daemon acceptance is unproven; an already attached daemon from another build is not checked.
+{"ok":true,"gates":[],"resolutions":[],"diagnostics":[{"severity":"warning","kind":"daemon_unvalidated","message":"relayflowd: authored body. Daemon acceptance is unproven; an already attached daemon from another build is not checked."}],"mcpTools":{},"plugins":[],"path":"examples/nabis-uc1/uc1.flow.ts","projectConfigPath":"/Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-uc1-source/examples/nabis-uc1/flows.json","requirements":{"integrations":[{"provider":"slack","from":"tools","detail":"tools.slack"}],"harnesses":[],"harnessUses":[],"mcp":[]},"validation":{"mode":"local","reason":"authored_body"}}
+
+COMMAND: npm run typecheck:examples --prefix packages/surface
+EXIT: 0
+CAPTURED OUTPUT:
+
+> @relayflows/surface@3.0.0 typecheck:examples
+> tsc -p ../../examples/tsconfig.json
