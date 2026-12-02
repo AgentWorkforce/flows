@@ -171,7 +171,7 @@ try {
   const work = join(config.state, 'work');
   await mkdir(work, { recursive: true, mode: 0o700 });
   if (config.mode === 'live') process.env.RELAYFILE_MOUNT_PATH = resolve(process.env.RELAYFILE_MOUNT_PATH);
-  const pathEntries = (process.env.PATH ?? '').split(delimiter).map(path => resolve(path));
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(path => resolve(path));
   process.env.PATH = [agentCli, ...pathEntries.filter(path => path !== agentCli)].join(delimiter);
   process.chdir(work);
   process.env.RELAYFLOWS_SLACK_MOCK = config.mode === 'mock' ? '1' : '0';
