@@ -102,7 +102,8 @@ async function start(config, event, eventId) {
     }
     const { runId, socketPath, humanWait } = report;
     await saveState(path, { input, runId, waitId, promptTs });
-    return { status, report: { runId, socketPath, status: 'parked', humanWait, request, transport: mode } };
+    const diagnostics = report.diagnostics.filter(diagnostic => diagnostic.severity === 'warning');
+    return { status, report: { runId, socketPath, status: 'parked', humanWait, request, transport: mode, diagnostics } };
   } else if (report.runId && report.completionReason && status !== 3) {
     await saveState(path, { input, runId: report.rootRunId ?? report.runId });
   }
@@ -146,6 +147,7 @@ async function answer(config, event, eventId) {
   const identity = approverIdentity(event.user);
   const daemon = await ensureDaemon(journalDir(config));
   if (daemon.kind !== 'attached') throw new Error(daemon.message ?? 'Could not attach to the local UC1 journal.');
+  if (daemon.warning) console.error(`UC1 WARNING: ${daemon.warning}`);
   // Recheck the journal after the write so concurrent deliveries cannot resume
   // with a competing answer. The same Slack event can be retried after a crash.
   let recorded = await recordedDecision(daemon.socketPath, state);
