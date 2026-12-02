@@ -50,7 +50,7 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
       + 'Return {"rules":{}} with your entries. Prior completed work: ' + JSON.stringify(candidate)));
     const rules = record(result.rules);
     const expected = task.statuses.filter(status => status !== 'held');
-    if (!Object.hasOwn(result, 'rules') || Object.keys(rules).length !== expected.length
+    if (rules !== result.rules || Object.keys(rules).length !== expected.length
       || !expected.every(status => typeof rules[status] === 'string')) {
       return blocked('Generated a task graph.', 'A coder returned a malformed first pass.', 'Inspect the coder step and start a new demo thread.');
     }

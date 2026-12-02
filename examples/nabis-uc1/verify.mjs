@@ -33,6 +33,7 @@ const env = {
 
 let client;
 let daemon;
+let testRestartedDaemon = false;
 const evidence = { agent: agentMode, slack: 'mock', shipment: 'simulation' };
 
 async function send(event, expectedStatus = 0, refusal) {
@@ -87,6 +88,20 @@ function answerRecords(history) {
   return history.filter(entry => entry.entry_type === 'wait.completed' && entry.payload.completionReason === 'human_responded');
 }
 
+async function stopOwnedDaemon() {
+  if (daemon?.exitCode !== null || daemon.signalCode !== null) return;
+  const exited = once(daemon, 'exit');
+  daemon.kill();
+  await exited;
+}
+
+async function connect(socketPath) {
+  const connection = new JournalClient(socketPath);
+  await connection.connect();
+  await connection.hello('nabis-uc1-proof');
+  return connection;
+}
+
 try {
   await access(daemonBinary);
   daemon = spawn(daemonBinary, ['--data-dir', journal, 'serve'], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -100,9 +115,7 @@ try {
   assert.equal(parked.status, 'parked');
   assert.equal(parked.transport, 'mock');
   assert.equal(parked.humanWait.to, 'slack:@' + approver);
-  client = new JournalClient(parked.socketPath);
-  await client.connect();
-  await client.hello('nabis-uc1-proof');
+  client = await connect(parked.socketPath);
 
   const before = completedSteps(await entries(parked.runId));
   const planner = before.find(step => step.label === 'planner');
@@ -134,8 +147,19 @@ try {
     evidence.refusals = ['wrong workspace', 'wrong channel', 'wrong approver', 'wrong thread', 'stale reply', 'bot reply'];
   }
 
+  if (agentMode === 'mock') {
+    client.close();
+    await stopOwnedDaemon();
+    testRestartedDaemon = true;
+  }
   const approve = reply(trigger, parked.request);
   const done = await send(approve);
+  if (testRestartedDaemon) {
+    const restarted = JSON.parse(await readFile(join(journal, 'connection.json'), 'utf8'));
+    assert.notEqual(restarted.pid, daemon.pid);
+    client = await connect(done.socketPath);
+    evidence.resumedAfterDaemonRestart = true;
+  }
   assert.equal(done.runId, parked.runId);
   assert.equal(done.completionReason, 'success');
   assert.equal(done.decision, 'approved');
@@ -205,10 +229,14 @@ try {
   console.log(JSON.stringify(evidence, null, 2));
 } finally {
   client?.close();
-  if (daemon?.exitCode === null && daemon.signalCode === null) {
-    const exited = once(daemon, 'exit');
-    daemon.kill();
-    await exited;
+  await stopOwnedDaemon();
+  if (testRestartedDaemon) {
+    try {
+      const { pid } = JSON.parse(await readFile(join(journal, 'connection.json'), 'utf8'));
+      if (pid !== daemon.pid) process.kill(pid, 'SIGTERM');
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ESRCH') throw error;
+    }
   }
   await rm(state, { recursive: true, force: true });
 }

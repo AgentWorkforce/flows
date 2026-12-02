@@ -167,6 +167,7 @@ try {
   const { event, eventId } = readEnvelope(JSON.parse(await readFile(eventPath, 'utf8')), config);
   const work = join(config.state, 'work');
   await mkdir(work, { recursive: true, mode: 0o700 });
+  if (config.mode === 'live') process.env.RELAYFILE_MOUNT_PATH = resolve(process.env.RELAYFILE_MOUNT_PATH);
   process.chdir(work);
   process.env.RELAYFLOWS_SLACK_MOCK = config.mode === 'mock' ? '1' : '0';
   const { status, report } = event.type === 'app_mention'
