@@ -6,6 +6,7 @@ import { JournalClient } from '../../packages/sdk/dist/index.js';
 import { answerFlow } from '../../packages/sdk/dist/cli/answer.js';
 import { runDirectFlow } from '../../packages/sdk/dist/cli/direct-run.js';
 import { resumeFlow } from '../../packages/sdk/dist/cli/run.js';
+import { ensureDaemon } from '../../packages/sdk/dist/daemon-lifecycle.js';
 import {
   approvalAttribution, approvalQuestion, approverIdentity, CHANNEL_ID, EVENT_ID, MOCK_PROMPT_TS,
   record, REQUEST_ID, SLACK_TS, TEAM_ID, USER_ID,
@@ -99,7 +100,7 @@ async function start(config, event, eventId) {
       throw new Error('The journaled approval question does not match the Slack prompt.');
     }
     const { runId, socketPath, humanWait } = report;
-    await saveState(path, { input, runId, socketPath, waitId, promptTs });
+    await saveState(path, { input, runId, waitId, promptTs });
     return { status, report: { runId, socketPath, status: 'parked', humanWait, request, transport: mode } };
   } else if (report.runId && report.completionReason && status !== 3) {
     await saveState(path, { input, runId: report.rootRunId ?? report.runId });
@@ -107,8 +108,8 @@ async function start(config, event, eventId) {
   return { status, report: { ...report, request, transport: mode } };
 }
 
-async function recordedDecision(state) {
-  const client = new JournalClient(state.socketPath);
+async function recordedDecision(socketPath, state) {
+  const client = new JournalClient(socketPath);
   try {
     await client.connect();
     await client.hello('nabis-uc1-slack-event');
@@ -143,12 +144,14 @@ async function answer(config, event, eventId) {
   const approved = match[1] === 'approve';
   const note = `${approvalAttribution(state.input, state.promptTs)}${eventId}:${event.ts}`;
   const identity = approverIdentity(event.user);
+  const daemon = await ensureDaemon(journalDir(config));
+  if (daemon.kind !== 'attached') throw new Error(daemon.message ?? 'Could not attach to the local UC1 journal.');
   // Recheck the journal after the write so concurrent deliveries cannot resume
   // with a competing answer. The same Slack event can be retried after a crash.
-  let recorded = await recordedDecision(state);
+  let recorded = await recordedDecision(daemon.socketPath, state);
   if (!recorded) {
     await answerFlow(state.runId, state.waitId, approved, journalDir(config), { answeredBy: identity, note });
-    recorded = await recordedDecision(state);
+    recorded = await recordedDecision(daemon.socketPath, state);
   }
   if (recorded?.answeredBy !== identity || recorded.note !== note || recorded.answer !== approved) {
     throw new Error('This run did not accept this Slack decision.');

@@ -53,8 +53,8 @@ and web search disabled. See the recorded
 
 The real-agent receipt was captured on Node 26.8.1. The following two commands
 were used with `UC1_SLACK_MODE=mock`, the team and channel from the fixture,
-approver `UAPPROVER1`, and a fresh state directory. The second file held an
-unmodified-style mock `message` callback from `UAPPROVER1` in the fixture
+approver `UAPPROVER1`, and a fresh state directory. The second file held a
+mock Slack `message` callback from `UAPPROVER1` in the fixture
 thread with the text `approve UC1-3f9d57368e0adee4`.
 
 ```sh
@@ -64,6 +64,8 @@ node examples/nabis-uc1/slack-event.mjs "$UC1_STATE_DIR/approve.json"
 
 The mock-agent verification passed on Node 22.23.3. Later real-agent reruns
 on Node 22 reached Codex and received provider rate limits before completing.
+A separate mock run also resumed approval successfully after stopping the
+local daemon while the run was parked.
 
 The checkout's signed-in CLI can report regular `flows run` and `flows resume`
 invocations to Cloud even when `FLOWS_CLOUD_MIRROR=0`. Use the event bridge
