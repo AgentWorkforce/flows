@@ -1,0 +1,38 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ python3 -c 'import json,re
+from pathlib import Path
+root=Path("examples/nabis-record/evidence/uc2")
+report=json.loads((root/"uc2-replay.json").read_text())
+log=(root/"uc2-run.txt").read_text()
+deferred=re.findall(r"delivery_id: '"'"'([^'"'"']+)'"'"'",log)
+rows=report["handoffs"]
+assert len(rows)==4
+assert len({r["deliveryId"] for r in rows})==4
+for row in rows:
+    assert row["state"]=="read"
+    assert row["deliveryId"] in deferred
+    print(row["from"]+" -> "+row["to"]+" | message="+row["messageId"]+" | deferred push ID="+row["deliveryId"]+" | final SDK ack state="+row["state"])
+other=sorted(set(deferred)-{r["deliveryId"] for r in rows})
+print("PASS: 4 distinct DM delivery IDs correlate across the push-deferral diagnostics and final SDK acknowledgement receipts.")
+print("Other deferred notification delivery IDs ("+str(len(other))+") have no acknowledgement completion proof in this capture:")
+print("\n".join(other))
+print("Boundary: SDK ack receipts are final results, not a timestamped wire-transition log. Shared-viewer visibility is proved via channel/thread reads, not acknowledged notification delivery.")
+'
+uc2-slack-router -> uc2-researcher | message=253794915159166976 | deferred push ID=del_253794915159166977 | final SDK ack state=read
+uc2-researcher -> uc2-crm-drafter | message=253794915494711296 | deferred push ID=del_253794915494711297 | final SDK ack state=read
+uc2-crm-drafter -> uc2-independent-reviewer | message=253794915868004352 | deferred push ID=del_253794915868004353 | final SDK ack state=read
+uc2-independent-reviewer -> uc2-slack-router | message=253794916161605632 | deferred push ID=del_253794916161605633 | final SDK ack state=read
+PASS: 4 distinct DM delivery IDs correlate across the push-deferral diagnostics and final SDK acknowledgement receipts.
+Other deferred notification delivery IDs (6) have no acknowledgement completion proof in this capture:
+del_253794916258074624_253794915029143553
+del_253794916258074624_253794915041726464
+del_253794916534898688_253794914379026432
+del_253794916534898688_253794915041726464
+del_253794916547481600_253794914379026432
+del_253794916547481600_253794915029143553
+Boundary: SDK ack receipts are final results, not a timestamped wire-transition log. Shared-viewer visibility is proved via channel/thread reads, not acknowledged notification delivery.
+
+EXIT_CODE=0
+ELAPSED_SECONDS=0.026
+TIMED_OUT=False

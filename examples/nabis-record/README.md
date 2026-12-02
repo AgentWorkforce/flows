@@ -149,6 +149,11 @@ been exercised in this session; generated JavaScript syntax is checked.
    `uc2-slack-router → uc2-researcher → uc2-crm-drafter →
    uc2-independent-reviewer → uc2-slack-router`.
    These are scripted processes, not a live model-planned team.
+   More precisely, these four DM recipients poll the durable inbox and
+   explicitly acknowledge their delivery IDs. The SDK maps that terminal
+   acknowledgement to `read`. The log's **delivery deferred** diagnostic
+   concerns an unavailable provider-push path; no successful push retry is
+   claimed. See [the pinned-source/receipt trace](evidence/uc2/delivery-explanation.md).
 3. Show normalized email matching `mock-crm-042`. The independently read
    fixture evidence does not support the phone; it is `unverifiable` and
    excluded. The reviewer returns findings to the router. There is no second
@@ -160,6 +165,9 @@ been exercised in this session; generated JavaScript syntax is checked.
    ID and replying in that thread. The wrapper requires both named viewers'
    observation and reply IDs. This is an in-memory local cloud-workspace
    stand-in, not hosted multiplayer acceptance.
+   Viewers poll channel history, and the orchestrator verifies their replies
+   in the thread. Their notification-delivery acknowledgements are not
+   captured or claimed; `read` applies only to the four DM handoff receipts.
 6. Finish with reviewed draft only, unsupported phone omitted and zero CRM
    writes. The pinned source closes its children/server/runtime in `finally`.
 

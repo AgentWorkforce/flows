@@ -44,3 +44,15 @@ delivery, hosted execution, Cloud mirroring, CRM write or shipment API occurred.
 | 4766456613: ignored SIGTERM | Cleanup escalates to SIGKILL only through the owned ChildProcess handle, then waits for exit. A regression child with an installed SIGTERM-ignore handler was force-stopped. |
 | 4766456625: reused reply receipts | Shared-review validation requires both reply IDs and the root post ID to be distinct. Regression rejects a duplicated reply and a root-post ID used as a reply. |
 | 4766456637: failed command diagnostics | Captures now record signal, error message and error code alongside exit status. ENOENT spawn and ETIMEDOUT/SIGTERM tests passed. |
+
+## Delivery-diagnostic clarification
+
+Comment 4766567546 is addressed by
+`evidence/uc2/delivery-explanation.md` and the captured passing correlation in
+`deferred-delivery-trace.txt`. All four deferred-push DM delivery IDs match the
+four final explicit inbox-ack receipts. The pinned SDK maps `acked` to `read`.
+Provider push completion is not claimed. The six other deferred notification
+IDs have no captured acknowledgement proof; shared-viewer visibility is
+established separately through channel-history and thread reads. The take is
+unchanged. This is documentation/evidence correlation only, so no source
+runtime or regression-test implementation changed and no new take was needed.

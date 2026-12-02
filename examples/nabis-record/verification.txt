@@ -30,6 +30,11 @@ Successor take commands and output:
   viewers with non-empty shared-review, observation and reply IDs.
   Shared review: 253794916258074624. draft_only; zero CRM writes.
   Five-second pause is a presenter cue, not a durable wait.
+  The four DM read states are explicit inbox ACK results. Deferred logs concern
+  provider push; that path's completion is not claimed. Shared viewers use
+  channel-history/thread reads, not captured notification acknowledgements.
+  See delivery-explanation.md and deferred-delivery-trace.txt in evidence/uc2
+  for the pinned-source explanation and exact four-ID correlation (exit 0).
 
 Separate clean-source evidence:
 CWD: <WORKTREES>/nabis-uc1-source
