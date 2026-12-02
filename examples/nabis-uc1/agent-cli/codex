@@ -1,6 +1,12 @@
 #!/bin/sh
 # This demo needs JSON results. Give every model turn a fresh, read-only process
 # with shell, delegated agents, apps, plugins, hooks and web search disabled.
+# The bridge puts this directory first on PATH for the pinned Codex role.
+if [ "${PATH%%:*}" = "${0%/*}" ]; then
+  PATH="${PATH#*:}"
+  export PATH
+fi
+
 refuse() {
   printf '%s\n' 'UC1 accepts only fresh Codex turns and model probes.' >&2
   exit 2

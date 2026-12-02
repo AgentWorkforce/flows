@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JournalClient } from '../../packages/sdk/dist/index.js';
 import { readHumanWait } from '../../packages/sdk/dist/authored-human.js';
@@ -14,6 +14,7 @@ import {
 } from './contracts.ts';
 
 const flow = fileURLToPath(new URL('./uc1.flow.ts', import.meta.url));
+const agentCli = fileURLToPath(new URL('./agent-cli', import.meta.url));
 const mention = /^<@[UW][A-Z0-9]{2,31}> nabis-uc1$/u;
 const decision = /^(approve|decline) (UC1-[a-f0-9]{16})$/u;
 
@@ -170,6 +171,8 @@ try {
   const work = join(config.state, 'work');
   await mkdir(work, { recursive: true, mode: 0o700 });
   if (config.mode === 'live') process.env.RELAYFILE_MOUNT_PATH = resolve(process.env.RELAYFILE_MOUNT_PATH);
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).map(path => resolve(path));
+  process.env.PATH = [agentCli, ...pathEntries.filter(path => path !== agentCli)].join(delimiter);
   process.chdir(work);
   process.env.RELAYFLOWS_SLACK_MOCK = config.mode === 'mock' ? '1' : '0';
   const { status, report } = event.type === 'app_mention'

@@ -15,7 +15,7 @@ function agentJson(result: AgentResult): Record<string, unknown> {
 }
 
 function agent(f: Ctx, step: string, task: string) {
-  return f.agent(step, { task: `${task}\n${jsonOnly}`, model: 'gpt-6-astra', timeout: '2m', transportRetries: 0 });
+  return f.agent(step, { task: `${task}\n${jsonOnly}`, cli: 'codex', model: 'gpt-5.6-sol', timeout: '2m', transportRetries: 0 });
 }
 
 export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f, input) => {

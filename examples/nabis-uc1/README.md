@@ -43,7 +43,7 @@ node examples/nabis-uc1/verify.mjs --real-agent
 The first verification uses mock Codex and mock Slack. It checks approval,
 decline, duplicate delivery, competing decisions, wrong workspace or channel,
 wrong approver or thread, stale approval, and bot replies. The second runs
-signed-in Codex with `gpt-6-astra` and keeps Slack mocked. Both modes start
+signed-in Codex with `gpt-5.6-sol` and keeps Slack mocked. Both modes start
 the real local daemon, check the journal before and after approval, and print
 redacted JSON receipts from the journal. The shim runs Codex in a separate,
 read-only working directory with shell, delegated agents, apps, plugins, hooks,
@@ -51,10 +51,9 @@ and web search disabled. See the recorded
 [mock-agent run](verification/mock-agent-mock-slack.json) and
 [real-agent run](verification/real-agent-mock-slack.json).
 
-The real-agent receipt was captured on Node 26.8.1. The following two commands
-were used with `UC1_SLACK_MODE=mock`, the team and channel from the fixture,
-approver `UAPPROVER1`, and a fresh state directory. The checked-in approval
-fixture reproduces the mock Slack reply.
+The real-agent verifier passed on Node 26.8.1 with `gpt-5.6-sol`. To send the
+two mock Slack callbacks individually, use the team and channel from the
+fixture, approver `UAPPROVER1`, and a fresh state directory.
 
 ```sh
 export UC1_SLACK_MODE=mock
@@ -65,10 +64,8 @@ cp examples/nabis-uc1/fixtures/approve.json "$UC1_STATE_DIR/approve.json"
 node examples/nabis-uc1/slack-event.mjs "$UC1_STATE_DIR/approve.json"
 ```
 
-The mock-agent verification passed on Node 22.23.3. Later real-agent reruns
-on Node 22 and Node 26 received Codex provider rate limits before completing.
-A separate mock run also resumed approval successfully after stopping the
-local daemon while the run was parked.
+The mock-agent verification passed on Node 22.23.3. It also resumed approval
+successfully after stopping the local daemon while the run was parked.
 The [SDK regression receipt](verification/helper-resume-regression.txt)
 shows the failure without the helper replay fix and the pass with it restored.
 
