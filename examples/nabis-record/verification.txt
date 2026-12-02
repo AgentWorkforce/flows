@@ -26,6 +26,18 @@ COMMAND: git diff --check
 EXIT: 0
 CAPTURED OUTPUT: (empty)
 
+Review follow-up: reject edited tracked source before execution.
+COMMAND: node --test examples/nabis-record/pinned-checkout.test.mjs
+Captured output: evidence/pin-regression.txt (one regression test passed).
+The test covers a clean pin, wrong pin, unstaged change, staged change, and a
+staged change whose working copy has been restored to HEAD bytes.
+Existing takes predate the automated guard; their source trees were clean.
+
+COMMAND: node --input-type=module -e 'import {assertPinnedCheckout} from "./examples/nabis-record/pinned-checkout.mjs"; assertPinnedCheckout("/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-uc1-source","70f329dfbfcd16ce651ab676bd0b5bd17a36ef21"); assertPinnedCheckout("/Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-intake-source","89547eac169d3833d2db6c9cac298fe2b649d2d0"); console.log("PASS: both pinned source checkouts have clean tracked files")'
+EXIT: 0
+CAPTURED OUTPUT:
+PASS: both pinned source checkouts have clean tracked files
+
 Recording preflight:
 - ffmpeg and ffprobe available in /opt/homebrew/bin.
 - No browser/computer capture tool is exposed in this session.

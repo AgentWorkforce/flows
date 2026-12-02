@@ -32,6 +32,10 @@ Do not substitute an installed `flows` executable for the pinned checkout.
 The machine's `/opt/homebrew/bin/flows --version` refused the invocation and
 printed an older command surface. Record package versions and exact source SHA
 of every dependency used in a take.
+Both wrappers refuse staged or unstaged tracked source changes before importing
+or running checkout code. Ignored build/dependency files are allowed. The
+recorded source trees were clean; their captures predate this automated guard.
+Run its regression check with `node --test examples/nabis-record/pinned-checkout.test.mjs`.
 
 ## Setup and preflight
 

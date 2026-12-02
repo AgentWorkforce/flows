@@ -5,16 +5,15 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { join, resolve, delimiter } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { assertPinnedCheckout } from './pinned-checkout.mjs';
 
 const pin = '70f329dfbfcd16ce651ab676bd0b5bd17a36ef21';
 const [sourceArg, outputArg] = process.argv.slice(2);
 assert.ok(sourceArg && outputArg, 'Usage: node rehearse-flow.mjs FLOW_CHECKOUT EVIDENCE_DIR');
 const source = realpathSync(sourceArg);
+assertPinnedCheckout(source, pin);
 mkdirSync(resolve(outputArg), { recursive: true });
 const output = realpathSync(outputArg);
-const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' });
-assert.equal(head.status, 0, head.stderr);
-assert.equal(head.stdout.trim(), pin);
 mkdirSync(output, { recursive: true });
 const state = mkdtempSync(join(output, 'state-'));
 const fixtureDir = join(source, 'examples/nabis-uc1/fixtures');

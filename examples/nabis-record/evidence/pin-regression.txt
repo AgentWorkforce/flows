@@ -1,0 +1,15 @@
+$ cd /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record
+$ node --test examples/nabis-record/pinned-checkout.test.mjs
+✔ pin refuses tracked source edits, including a staged edit hidden by its working copy (155.233625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 205.261959
+
+EXIT_CODE=0
+ELAPSED_SECONDS=0.296
+TIMED_OUT=False

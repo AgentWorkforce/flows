@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { assertPinnedCheckout } from './pinned-checkout.mjs';
 
 const pin = '89547eac169d3833d2db6c9cac298fe2b649d2d0';
 const [sourceArg, outputArg] = process.argv.slice(2);
@@ -11,9 +12,7 @@ assert.ok(sourceArg && outputArg, 'Usage: node rehearse-intake.mjs INTAKE_CHECKO
 const source = resolve(sourceArg);
 const output = resolve(outputArg);
 const env = { PATH: process.env.PATH };
-const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: source, env, encoding: 'utf8' });
-assert.equal(head.status, 0, head.stderr);
-assert.equal(head.stdout.trim(), pin, 'Intake checkout must match the reviewed pin');
+assertPinnedCheckout(source, pin);
 mkdirSync(output, { recursive: true });
 
 function execute(name, args) {
