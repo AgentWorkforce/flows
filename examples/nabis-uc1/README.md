@@ -63,7 +63,7 @@ node examples/nabis-uc1/slack-event.mjs "$UC1_STATE_DIR/approve.json"
 ```
 
 The mock-agent verification passed on Node 22.23.3. Later real-agent reruns
-on Node 22 reached Codex and received provider rate limits before completing.
+on Node 22 and Node 26 received Codex provider rate limits before completing.
 A separate mock run also resumed approval successfully after stopping the
 local daemon while the run was parked.
 

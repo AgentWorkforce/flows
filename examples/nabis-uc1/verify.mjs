@@ -62,7 +62,14 @@ function reply(mention, request, command = 'approve', overrides = {}) {
 }
 
 async function entries(runId) {
-  return (await client.journalRead(runId, 1, 500)).entries;
+  const history = [];
+  let fromSeq = 1;
+  for (;;) {
+    const { entries: page } = await client.journalRead(runId, fromSeq, 500);
+    if (page.length === 0) return history;
+    history.push(...page);
+    fromSeq = page.at(-1).seq + 1;
+  }
 }
 
 function completedSteps(history) {

@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JournalClient } from '../../packages/sdk/dist/index.js';
+import { readHumanWait } from '../../packages/sdk/dist/authored-human.js';
 import { answerFlow } from '../../packages/sdk/dist/cli/answer.js';
 import { runDirectFlow } from '../../packages/sdk/dist/cli/direct-run.js';
 import { resumeFlow } from '../../packages/sdk/dist/cli/run.js';
@@ -113,14 +114,13 @@ async function recordedDecision(socketPath, state) {
   try {
     await client.connect();
     await client.hello('nabis-uc1-slack-event');
-    const { entries } = await client.journalRead(state.runId, 1, 500);
-    const asked = entries.find(entry => entry.entry_type === 'wait.human' && entry.payload.wait_id === state.waitId);
-    if (asked?.payload.requested_of !== approverIdentity(state.input.approver)
-      || asked.payload.prompt !== approvalQuestion(state.input.request, state.promptTs)) {
+    const { asked, answer } = await readHumanWait(client, state.runId, state.waitId);
+    const to = approverIdentity(state.input.approver);
+    const question = approvalQuestion(state.input.request, state.promptTs);
+    if (asked.length === 0 || asked.some(wait => wait.to !== to || wait.question !== question)) {
       throw new Error('The run does not have this Slack approval question.');
     }
-    return entries.find(entry => entry.entry_type === 'wait.completed'
-      && entry.payload.wait_id === state.waitId && entry.payload.completionReason === 'human_responded')?.payload.result;
+    return answer;
   } finally {
     client.close();
   }
