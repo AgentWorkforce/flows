@@ -1,0 +1,104 @@
+{
+  "mode": "Synthetic intake demo",
+  "transport": "Agent Relay SDK over a local Relaycast engine",
+  "multiplayer": "Local stand-in for a cloud workspace",
+  "event": {
+    "caseId": "juniper-001",
+    "source": "fixture_replay",
+    "channelId": "CDEMOONLY",
+    "messageTs": "1796191200.000100"
+  },
+  "handoffs": [
+    {
+      "from": "uc2-slack-router",
+      "to": "uc2-researcher",
+      "messageId": "253780810243465216",
+      "deliveryId": "del_253780810243465217",
+      "state": "read"
+    },
+    {
+      "from": "uc2-researcher",
+      "to": "uc2-crm-drafter",
+      "messageId": "253780810579009536",
+      "deliveryId": "del_253780810579009537",
+      "state": "read"
+    },
+    {
+      "from": "uc2-crm-drafter",
+      "to": "uc2-independent-reviewer",
+      "messageId": "253780810910359552",
+      "deliveryId": "del_253780810910359553",
+      "state": "read"
+    },
+    {
+      "from": "uc2-independent-reviewer",
+      "to": "uc2-slack-router",
+      "messageId": "253780811287846912",
+      "deliveryId": "del_253780811287846913",
+      "state": "read"
+    }
+  ],
+  "sharedReview": {
+    "channel": "uc2-local-review",
+    "messageId": "253780811359150080",
+    "viewers": [
+      {
+        "name": "uc2-presenter",
+        "observed": "253780811359150080",
+        "reply": "253780811656945664"
+      },
+      {
+        "name": "uc2-teammate",
+        "observed": "253780811359150080",
+        "reply": "253780811619196928"
+      }
+    ]
+  },
+  "review": {
+    "status": "draft_only",
+    "dedupeVerified": true,
+    "dedupe": {
+      "action": "update_existing_draft",
+      "existingRecordId": "mock-crm-042",
+      "matchCount": 1
+    },
+    "fields": {
+      "name": "Arden Example",
+      "company": "Juniper Demo Cooperative",
+      "email": "arden@juniper-demo.example",
+      "role": "Operations Coordinator"
+    },
+    "findings": {
+      "name": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory"
+        ]
+      },
+      "company": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory"
+        ]
+      },
+      "email": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory",
+          "fictional-opt-in-roster"
+        ]
+      },
+      "role": {
+        "status": "verified",
+        "citations": [
+          "fictional-opt-in-roster"
+        ]
+      },
+      "phone": {
+        "status": "unverifiable",
+        "reason": "No attributable source fixture supports this field."
+      }
+    },
+    "crmWrites": 0
+  }
+}

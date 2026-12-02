@@ -1,0 +1,58 @@
+Base: fa65e6820a361dba12837eb19799a817f164f1d4
+Machine: Finn-Mac-Mini
+Date: 2026-12-02
+Scope: existing local contract tests; not a two-use-case rehearsal, live Slack
+acceptance, hosted execution proof, or deployment attestation.
+The Slack test uses a temporary fake mount and local receipt writer.
+
+CWD: /Users/khaliqgant/Projects/AgentWorkforce/flows-wt/nabis-record/packages/sdk
+COMMAND: ./node_modules/.bin/vitest run tests/authored-human.test.ts tests/cloud-mirror-session.test.ts tests/slack-writeback.test.ts
+EXIT: 0
+CAPTURED OUTPUT:
+
+ RUN  v2.1.9 /Volumes/Paris Drive/AgentWorkforce/flows-wt/nabis-record/packages/sdk
+
+ ✓ tests/cloud-mirror-session.test.ts (12 tests) 10ms
+ ✓ tests/slack-writeback.test.ts (1 test) 326ms
+   ✓ stamps a real mount draft and waits for its delivered receipt 325ms
+ ✓ tests/authored-human.test.ts (15 tests) 40ms
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  07:55:27
+   Duration  1.26s (transform 578ms, setup 34ms, collect 1.78s, tests 375ms, environment 0ms, prepare 134ms)
+
+COMMAND: git diff --check
+EXIT: 0
+CAPTURED OUTPUT: (empty)
+
+Recording preflight:
+- ffmpeg and ffprobe available in /opt/homebrew/bin.
+- No browser/computer capture tool is exposed in this session.
+- No Playwright browser cache at /Users/khaliqgant/Library/Caches/ms-playwright.
+- A terminal recorder exists at docs/evidence/ws13/record.py.
+- A live test Slack channel has not been supplied/approved.
+- UC2 source received and replayed: relay@89547eac169d3833d2db6c9cac298fe2b649d2d0.
+- UC1 exact flow source requested from owner; not yet supplied.
+- No Slack message sent; no hosted run, mirror, deployment or customer data used.
+
+UC2 captured rehearsal:
+See evidence/uc2/tests.txt for the literal command and four passing checks,
+evidence/uc2/terminal.txt for the actual recording command/output/exit, and
+evidence/uc2/replay.json for that take's four acknowledged Relay handoffs.
+This is fixture Slack input and a local loopback Relay engine with scripted
+roles, fictional sources/CRM, and a presenter cue in place of a durable human
+wait. It is not hosted or live Slack acceptance.
+
+COMMAND: node --check examples/nabis-record/rehearse-intake.mjs
+EXIT: 0
+CAPTURED OUTPUT: (empty)
+
+COMMAND: node --check examples/nabis-record/render-cast.mjs
+EXIT: 0
+CAPTURED OUTPUT: (empty)
+
+COMMAND: pgrep -fl '/flows-wt/nabis-intake-source/demos/nabis-intake/agent.mjs'
+EXIT: 1
+CAPTURED OUTPUT: (empty)
+Meaning: no matching UC2 child processes were found after rehearsal.
