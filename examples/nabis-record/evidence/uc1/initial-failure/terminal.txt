@@ -1,0 +1,50 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node examples/nabis-record/rehearse-flow.mjs <WORKTREES>/nabis-uc1-source <WORKTREES>/nabis-record-artifacts/uc1/take
+SYNTHETIC DEMO — UC1 pickup routing
+Mock Slack, mock model responses, fixture approver, simulated shipment. Real local Flows journal.
+Pinned source: AgentWorkforce/flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+Retained synthetic journals and command captures: <WORKTREES>/nabis-record-artifacts/uc1/take/state-6LUxbD
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"ok":false,"command":"run","resolutions":[],"diagnostics":[{"severity":"refusal","kind":"daemon_start_timeout","message":"relayflowd did not start serving \"/tmp/relayflowd-fb1e0fdee27c.sock\" within 10000ms. Last output in \"/tmp/nabis-uc1-fsGuTg/journal/relayflowd.log\":\nrelayflowd: another relayflowd is already serving /tmp/nabis-uc1-fsGuTg/journal"}],"path":"<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/uc1.flow.ts","socketPath":"/tmp/relayflowd-fb1e0fdee27c.sock","request":"UC1-3f9d57368e0adee4","transport":"mock"}
+
+
+2 !== 3
+
+    at send (file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:45:10)
+    at async file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:121:18 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 3,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.11.1
+
+
+1 !== 0
+
+    at execute (file://<WORKTREES>/nabis-record/examples/nabis-record/rehearse-flow.mjs:41:10)
+    at file://<WORKTREES>/nabis-record/examples/nabis-record/rehearse-flow.mjs:71:20 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.11.1
+
+EXIT_CODE=1
+ELAPSED_SECONDS=14.442
+TIMED_OUT=False

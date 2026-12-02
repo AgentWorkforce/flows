@@ -1,0 +1,186 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+UTC: 2026-12-02T08:10:23.400Z
+CWD: <WORKTREES>/nabis-intake-source
+SHA: 89547eac169d3833d2db6c9cac298fe2b649d2d0
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'demos/nabis-intake/run.mjs'
+EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
+STDOUT:
+{
+  "mode": "Synthetic intake demo",
+  "transport": "Agent Relay SDK over a local Relaycast engine",
+  "multiplayer": "Local stand-in for a cloud workspace",
+  "event": {
+    "caseId": "juniper-001",
+    "source": "fixture_replay",
+    "channelId": "CDEMOONLY",
+    "messageTs": "1796191200.000100"
+  },
+  "handoffs": [
+    {
+      "from": "uc2-slack-router",
+      "to": "uc2-researcher",
+      "messageId": "253794915159166976",
+      "deliveryId": "del_253794915159166977",
+      "state": "read"
+    },
+    {
+      "from": "uc2-researcher",
+      "to": "uc2-crm-drafter",
+      "messageId": "253794915494711296",
+      "deliveryId": "del_253794915494711297",
+      "state": "read"
+    },
+    {
+      "from": "uc2-crm-drafter",
+      "to": "uc2-independent-reviewer",
+      "messageId": "253794915868004352",
+      "deliveryId": "del_253794915868004353",
+      "state": "read"
+    },
+    {
+      "from": "uc2-independent-reviewer",
+      "to": "uc2-slack-router",
+      "messageId": "253794916161605632",
+      "deliveryId": "del_253794916161605633",
+      "state": "read"
+    }
+  ],
+  "sharedReview": {
+    "channel": "uc2-local-review",
+    "messageId": "253794916258074624",
+    "viewers": [
+      {
+        "name": "uc2-presenter",
+        "observed": "253794916258074624",
+        "reply": "253794916534898688"
+      },
+      {
+        "name": "uc2-teammate",
+        "observed": "253794916258074624",
+        "reply": "253794916547481600"
+      }
+    ]
+  },
+  "review": {
+    "status": "draft_only",
+    "dedupeVerified": true,
+    "dedupe": {
+      "action": "update_existing_draft",
+      "existingRecordId": "mock-crm-042",
+      "matchCount": 1
+    },
+    "fields": {
+      "name": "Arden Example",
+      "company": "Juniper Demo Cooperative",
+      "email": "arden@juniper-demo.example",
+      "role": "Operations Coordinator"
+    },
+    "findings": {
+      "name": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory"
+        ]
+      },
+      "company": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory"
+        ]
+      },
+      "email": {
+        "status": "verified",
+        "citations": [
+          "fictional-staff-directory",
+          "fictional-opt-in-roster"
+        ]
+      },
+      "role": {
+        "status": "verified",
+        "citations": [
+          "fictional-opt-in-roster"
+        ]
+      },
+      "phone": {
+        "status": "unverifiable",
+        "reason": "No attributable source fixture supports this field."
+      }
+    },
+    "crmWrites": 0
+  }
+}
+
+STDERR:
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143552',
+  provider_name: 'default',
+  agent_id: '253794915029143552',
+  delivery_id: 'del_253794915159166977'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915087863808',
+  provider_name: 'default',
+  agent_id: '253794915087863808',
+  delivery_id: 'del_253794915494711297'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915003977728',
+  provider_name: 'default',
+  agent_id: '253794915003977728',
+  delivery_id: 'del_253794915868004353'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
+  provider_name: 'default',
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916161605633'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143553',
+  provider_name: 'default',
+  agent_id: '253794915029143553',
+  delivery_id: 'del_253794916258074624_253794915029143553'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915041726464',
+  provider_name: 'default',
+  agent_id: '253794915041726464',
+  delivery_id: 'del_253794916258074624_253794915041726464'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
+  provider_name: 'default',
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916534898688_253794914379026432'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915041726464',
+  provider_name: 'default',
+  agent_id: '253794915041726464',
+  delivery_id: 'del_253794916534898688_253794915041726464'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794914379026432',
+  provider_name: 'default',
+  agent_id: '253794914379026432',
+  delivery_id: 'del_253794916547481600_253794914379026432'
+}
+[delivery.route] provider not delivery-ready; delivery deferred {
+  workspace_id: '253794913930235904',
+  node_id: 'node_direct_253794915029143553',
+  provider_name: 'default',
+  agent_id: '253794915029143553',
+  delivery_id: 'del_253794916547481600_253794915029143553'
+}

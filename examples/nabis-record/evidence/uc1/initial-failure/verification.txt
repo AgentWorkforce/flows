@@ -1,0 +1,29 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+UTC: 2026-12-02T07:31:12.951Z
+CWD: <WORKTREES>/nabis-uc1-source
+SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/uc1/take/state-6LUxbD' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/uc1/take/state-6LUxbD/empty-relay-config' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/verify.mjs'
+EXIT: 1
+STDOUT:
+
+STDERR:
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"ok":false,"command":"run","resolutions":[],"diagnostics":[{"severity":"refusal","kind":"daemon_start_timeout","message":"relayflowd did not start serving \"/tmp/relayflowd-fb1e0fdee27c.sock\" within 10000ms. Last output in \"/tmp/nabis-uc1-fsGuTg/journal/relayflowd.log\":\nrelayflowd: another relayflowd is already serving /tmp/nabis-uc1-fsGuTg/journal"}],"path":"<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/uc1.flow.ts","socketPath":"/tmp/relayflowd-fb1e0fdee27c.sock","request":"UC1-3f9d57368e0adee4","transport":"mock"}
+
+
+2 !== 3
+
+    at send (file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:45:10)
+    at async file://<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/verify.mjs:121:18 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 3,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.11.1

@@ -1,0 +1,21 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node --test examples/nabis-record/pinned-checkout.test.mjs examples/nabis-record/recording-regressions.test.mjs
+✔ pin refuses tracked source edits, including a staged edit hidden by its working copy (151.712792ms)
+✔ shared-review evidence refuses missing/reused IDs and duplicate viewers (1.313958ms)
+✔ redaction masks identities and aliases while preserving cast timing and receipt IDs (0.254709ms)
+✔ cast audit rejects changed payloads even when event times/types are retained (0.197583ms)
+✔ cleanup handles live, already-exited and SIGTERM-ignoring owned children (134.314625ms)
+✔ failed spawn and timeout captures retain error and signal diagnostics (109.618875ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 299.372875
+
+EXIT_CODE=0
+ELAPSED_SECONDS=0.352
+TIMED_OUT=False

@@ -1,0 +1,9 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node examples/nabis-record/audit-captures.mjs <WORKTREES>/nabis-record-artifacts/successor-round2 examples/nabis-record/evidence
+PASS uc1: header, event times/types and redacted payloads match raw capture; player JavaScript parses (browser rendering not exercised)
+PASS uc2: header, event times/types and redacted payloads match raw capture; player JavaScript parses (browser rendering not exercised)
+
+EXIT_CODE=0
+ELAPSED_SECONDS=0.049
+TIMED_OUT=False

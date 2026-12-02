@@ -1,0 +1,38 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node examples/nabis-record/rehearse-flow.mjs <WORKTREES>/nabis-uc1-source <WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take
+SYNTHETIC DEMO — UC1 pickup routing
+Mock Slack, mock model responses, fixture approver, simulated shipment. Real local Flows journal.
+Pinned source: AgentWorkforce/flows@70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+Rebuilding the pinned Surface, SDK and daemon before importing generated code...
+Pinned verifier passed: rejection/repair, approval/decline, scope refusals, daemon restart.
+Approval identity is client asserted in every fixture run; no Slack authentication is demonstrated.
+
+Fixture Slack prompt: <@UBOTDEMO> nabis-uc1
+Planner result (mock model fixture): {"tasks":[{"dependsOn":["baseline"],"id":"exceptions","statuses":["held","canceled"]},{"dependsOn":[],"id":"baseline","statuses":["ready"]}]}
+Coder order: coder-baseline -> coder-exceptions
+Intentional send-back: {"finding":"missing-held-route","verdict":"reject"}
+Repair: {"rules":{"canceled":"archive","held":"manual-review","ready":"pickup-queue"}}
+Re-review: {"verdict":"approve"}; deterministic routing checks passed.
+
+DURABLE WAIT: run 01M8TWW221DA9Y8MWSM3F7V22T; wait human-8
+Approve simulated shipment for UC1-3f9d57368e0adee4 (Slack prompt mock-slack-01M8TWW221DA9Y8MWSM3F7V22T-7)?
+No simulated shipment yet. Holding the real wait for five seconds.
+The next answer is a synthetic fixture decision, not human approval.
+
+Fixture answer recorded: slack:@UAPPROVER1
+Simulated shipment: {"action":"simulate-ship","request":"UC1-3f9d57368e0adee4","rules":{"canceled":"archive","held":"manual-review","ready":"pickup-queue"}}
+Mock Slack final summary:
+[MOCK SLACK · SIMULATION] UC1-3f9d57368e0adee4
+*Done* Planned, coded, rejected once, repaired, re-reviewed, and recorded simulated shipment after approval.
+*Next* Inspect the run journal and compare the routing rules.
+*Blocked* None.
+
+FINAL — SYNTHETIC. Local execution; no live Slack or shipment API.
+Runtime graph execution was real; graph content and all model responses came from fixtures.
+Owned daemon cleanup: terminated
+Retained synthetic journals and command captures: <WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take/state-46wRoM
+
+EXIT_CODE=0
+ELAPSED_SECONDS=28.043
+TIMED_OUT=False

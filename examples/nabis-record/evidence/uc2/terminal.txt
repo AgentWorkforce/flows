@@ -1,0 +1,35 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+$ cd <WORKTREES>/nabis-record
+$ node examples/nabis-record/rehearse-intake.mjs <WORKTREES>/nabis-intake-source <WORKTREES>/nabis-record-artifacts/successor-round2/uc2/take
+SYNTHETIC DEMO — UC2 intake
+Synthetic Slack replay, real Relay handoffs. Scripted roles; no live model.
+Pinned source: AgentWorkforce/relay@89547eac169d3833d2db6c9cac298fe2b649d2d0
+Rebuilding the pinned Relay packages before executing the demo...
+Fixture checks passed. Running the pinned local, loopback-only Relay demo...
+
+Input: [UC2 SYNTHETIC] intake juniper-001
+uc2-slack-router -> uc2-researcher | 253794915159166976 | read
+uc2-researcher -> uc2-crm-drafter | 253794915494711296 | read
+uc2-crm-drafter -> uc2-independent-reviewer | 253794915868004352 | read
+uc2-independent-reviewer -> uc2-slack-router | 253794916161605632 | read
+
+Independent review: normalized email matched mock-crm-042.
+Phone: unverifiable; excluded from the proposed CRM fields.
+Send-back: reviewer returns findings to router; this case has no second repair round.
+
+RECORDING CUE — draft_only; CRM writes: 0
+This is where a human reviews the draft before any CRM change.
+Five-second presenter pause. This is not a durable human wait or a recorded approval.
+
+Local cloud-workspace stand-in: two scripted viewers share one review thread.
+uc2-presenter: observed 253794916258074624; reply 253794916534898688
+uc2-teammate: observed 253794916258074624; reply 253794916547481600
+
+FINAL — SYNTHETIC: reviewed draft only, unsupported phone omitted, zero CRM writes.
+Slack input and CRM are fixtures. Hosted execution and live Slack remain unverified.
+Pinned demo cleanup returned; child processes and in-memory workspace are closed by its finally block.
+Captured commands, output and receipts: <WORKTREES>/nabis-record-artifacts/successor-round2/uc2/take
+
+EXIT_CODE=0
+ELAPSED_SECONDS=26.834
+TIMED_OUT=False

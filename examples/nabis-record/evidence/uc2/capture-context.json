@@ -1,0 +1,7 @@
+{
+  "mode": "synthetic fixture",
+  "useCase": "UC2",
+  "redactions": "Machine paths and executable search paths only. Cast event times are unchanged.",
+  "aliases": "Logical home checkout paths and physical volume paths map to the same <WORKTREES> root.",
+  "rawCaptures": "Retained locally outside Git; journals are never copied by this publisher."
+}

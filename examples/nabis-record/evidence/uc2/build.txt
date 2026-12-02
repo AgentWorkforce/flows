@@ -1,0 +1,161 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+UTC: 2026-12-02T08:10:21.510Z
+CWD: <WORKTREES>/nabis-intake-source
+SHA: 89547eac169d3833d2db6c9cac298fe2b649d2d0
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' 'npm' 'run' 'build:core'
+EXIT: 0
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
+STDOUT:
+
+> @agent-relay/monorepo@18.18.0 build:core
+> npm run build:core-bridge && npm run build:chief-execution-bridge && npm run build:session && npm run build:events-shim && npm run build:spawn-placement && npm run build:config && npm run build:cloud && npm run build:utils && npm run build:sdk && npm run build:integration-prompts && npm run build:cli-surface && npm run build:connect && npm run build:cli
+
+
+> @agent-relay/monorepo@18.18.0 build:core-bridge
+> npm --prefix packages/core-bridge run build
+
+
+> @agent-relay/core-bridge@18.18.0 build
+> tsc && tsc -p tsconfig.type-tests.json
+
+
+> @agent-relay/monorepo@18.18.0 build:chief-execution-bridge
+> npm --prefix packages/chief-execution-bridge run build
+
+
+> @agent-relay/chief-execution-bridge@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:session
+> npm --prefix packages/session run build
+
+
+> @agent-relay/session@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:events-shim
+> npm --prefix packages/events-shim run build
+
+
+> @agent-relay/events-shim@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:spawn-placement
+> npm --prefix packages/spawn-placement run build
+
+
+> @agent-relay/spawn-placement@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:config
+> npm --prefix packages/config run build
+
+
+> @agent-relay/config@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:cloud
+> npm --prefix packages/cloud run build
+
+
+> @agent-relay/cloud@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:utils
+> npm --prefix packages/utils run build
+
+
+> @agent-relay/utils@18.18.0 build
+> npm run clean && npm run build:esm && npm run build:cjs
+
+
+> @agent-relay/utils@18.18.0 clean
+> rm -rf dist
+
+
+> @agent-relay/utils@18.18.0 build:esm
+> tsc
+
+
+> @agent-relay/utils@18.18.0 build:cjs
+> node ./scripts/build-cjs.mjs
+
+
+> @agent-relay/monorepo@18.18.0 build:sdk
+> npm --prefix packages/sdk run build
+
+
+> @agent-relay/sdk@18.18.0 build
+> node -e "require('node:fs').rmSync('dist',{recursive:true,force:true})" && npx tsc -p tsconfig.build.json
+
+
+> @agent-relay/monorepo@18.18.0 build:integration-prompts
+> npm --prefix packages/integration-prompts run build
+
+
+> @agent-relay/integration-prompts@18.18.0 build
+> tsc -p tsconfig.json
+
+
+> @agent-relay/monorepo@18.18.0 build:cli-surface
+> npm --prefix packages/cli-surface run build
+
+
+> @agent-relay/cli-surface@18.18.0 build
+> tsc
+
+
+> @agent-relay/monorepo@18.18.0 build:connect
+> npm --prefix packages/connect run build
+
+
+> @agent-relay/connect@18.18.0 build
+> node scripts/build.mjs
+
+
+> @agent-relay/monorepo@18.18.0 build:cli
+> npm --prefix packages/cli run build
+
+
+> agent-relay@18.18.0 build
+> tsc && npm run postbuild
+
+
+> agent-relay@18.18.0 postbuild
+> chmod +x dist/cli/bootstrap.js dist/cli/index.js && npm run build:cjs
+
+
+> agent-relay@18.18.0 build:cjs
+> node ./scripts/build-cjs.mjs
+
+
+STDERR:
+
+  dist/cjs/discovery.js             11.4kb
+  dist/cjs/precompiled-patterns.js  10.8kb
+  dist/cjs/update-checker.js         6.3kb
+  dist/cjs/client-helpers.js         4.4kb
+  dist/cjs/command-resolver.js       4.2kb
+  dist/cjs/git-remote.js             4.0kb
+  dist/cjs/logger.js                 4.0kb
+  dist/cjs/error-tracking.js         3.5kb
+  dist/cjs/model-commands.js         3.4kb
+  dist/cjs/name-generator.js         3.2kb
+  dist/cjs/legacy-protocol.js        2.5kb
+  dist/cjs/errors.js                 2.5kb
+  dist/cjs/index.js                  2.0kb
+  dist/cjs/model-mapping.js          1.7kb
+
+⚡ Done in 26ms
+
+  dist/index.cjs  1.1mb ⚠️
+
+⚡ Done in 83ms

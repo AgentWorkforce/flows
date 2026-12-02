@@ -1,0 +1,13 @@
+REDACTED CAPTURE: machine path aliases -> <WORKTREES>; home/volume and executable search paths masked.
+UTC: 2026-12-02T08:10:26.281Z
+CWD: <WORKTREES>/nabis-uc1-source
+SHA: 70f329dfbfcd16ce651ab676bd0b5bd17a36ef21
+COMMAND: env -i PATH='<EXECUTABLE_PATH>' RELAYFLOWD_BIN='<WORKTREES>/nabis-uc1-source/kernel/target/debug/relayflowd' UC1_STATE_DIR='<WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take/state-46wRoM' UC1_SLACK_MODE='mock' UC1_SLACK_TEAM='TUC1DEMO' UC1_SLACK_CHANNEL='CUC1DEMO' UC1_SLACK_APPROVER='UAPPROVER1' AGENT_RELAY_HOME='<WORKTREES>/nabis-record-artifacts/successor-round2/uc1/take/state-46wRoM/empty-relay-config' RELAYFLOWS_SLACK_MOCK='1' TMPDIR='/private/tmp' '/opt/homebrew/Cellar/node/26.11.1/bin/node' 'examples/nabis-uc1/slack-event.mjs' '<WORKTREES>/nabis-uc1-source/examples/nabis-uc1/fixtures/mention.json'
+EXIT: 3
+SIGNAL: none
+ERROR: none
+ERROR_CODE: none
+STDOUT:
+{"runId":"01M8TWW221DA9Y8MWSM3F7V22T","socketPath":"/private/tmp/relayflowd-3e913d27b4e5.sock","status":"parked","humanWait":{"waitId":"human-8","question":"Approve simulated shipment for UC1-3f9d57368e0adee4 (Slack prompt mock-slack-01M8TWW221DA9Y8MWSM3F7V22T-7)?","to":"slack:@UAPPROVER1","recipient":{"provider":"slack","kind":"user","target":"UAPPROVER1"}},"request":"UC1-3f9d57368e0adee4","transport":"mock","diagnostics":[]}
+
+STDERR:
