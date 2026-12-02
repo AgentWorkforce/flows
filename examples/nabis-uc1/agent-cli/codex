@@ -2,10 +2,17 @@
 # This demo needs JSON results. Give every model turn a fresh, read-only process
 # with shell, delegated agents, apps, plugins, hooks and web search disabled.
 # The bridge puts this directory first on PATH for the pinned Codex role.
-if [ "${PATH%%:*}" = "${0%/*}" ]; then
-  PATH="${PATH#*:}"
-  export PATH
-fi
+shim_dir="${0%/*}"
+case "${PATH:-}" in
+  "$shim_dir")
+    printf '%s\n' 'UC1 requires a Codex executable on PATH outside the shim.' >&2
+    exit 127
+    ;;
+  "$shim_dir:"*)
+    PATH="${PATH#*:}"
+    export PATH
+    ;;
+esac
 
 refuse() {
   printf '%s\n' 'UC1 accepts only fresh Codex turns and model probes.' >&2

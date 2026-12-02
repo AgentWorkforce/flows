@@ -110,6 +110,17 @@ async function connect(socketPath) {
 }
 
 try {
+  if (agentMode === 'mock') {
+    const shim = join(root, 'agent-cli');
+    const missingCli = spawnSync(join(shim, 'codex'), ['login', 'status', '--help'], {
+      env: { ...env, PATH: shim }, encoding: 'utf8', timeout: 2000,
+    });
+    assert.ifError(missingCli.error);
+    assert.equal(missingCli.status, 127);
+    assert.match(missingCli.stderr, /requires a Codex executable on PATH/u);
+    evidence.shimOnlyPath = 'refused';
+  }
+
   await access(daemonBinary);
   daemon = spawn(daemonBinary, ['--data-dir', journal, 'serve'], { stdio: ['ignore', 'ignore', 'inherit'] });
   for (let attempt = 0; ; attempt++) {
