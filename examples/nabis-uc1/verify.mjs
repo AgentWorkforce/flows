@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -19,7 +19,6 @@ const fixtures = join(root, 'fixtures');
 const cleanPath = (process.env.PATH ?? '').split(delimiter).filter(path => resolve(path) !== fixtures);
 const state = await mkdtemp(join(tmpdir(), 'nabis-uc1-'));
 const journal = join(state, 'journal');
-const incoming = join(state, 'incoming.json');
 const env = {
   ...process.env,
   RELAYFLOWD_BIN: daemonBinary,
@@ -37,9 +36,8 @@ let testRestartedDaemon = false;
 const evidence = { agent: agentMode, slack: 'mock', shipment: 'simulation' };
 
 async function send(event, expectedStatus = 0, refusal) {
-  await writeFile(incoming, JSON.stringify(event));
-  const child = spawnSync(process.execPath, [gateway, incoming], {
-    env, encoding: 'utf8', timeout: 5 * 60_000,
+  const child = spawnSync(process.execPath, [gateway, '-'], {
+    env, encoding: 'utf8', input: JSON.stringify(event), timeout: 5 * 60_000,
   });
   assert.ifError(child.error);
   assert.equal(child.status, expectedStatus, child.stdout + child.stderr);
@@ -150,7 +148,14 @@ try {
   const review = await output(before.find(step => step.label === 'review-repair'));
   assert.equal(review?.verdict, 'approve');
   assert.ok(before.every(step => !step.step.startsWith('run-')));
-  assert.equal((await readdir(join(journal, 'mock-writeback/slack'))).length, 1);
+  const parkedReplies = await Promise.all(before.filter(step => step.step.startsWith('slack-')).map(output));
+  assert.deepEqual(parkedReplies.map(effect => effect.params.text.split('\n')[1]), [
+    ':compass: *Lead*', ':hammer: *Coder*', ':mag: *Reviewer*', ':wrench: *Repair*',
+    ':pause_button: *Waiting for human approval*',
+  ]);
+  assert.match(parkedReplies[2].params.text, /omitted the held-pickup rule/u);
+  assert.match(parkedReplies[3].params.text, /held → manual-review/u);
+  assert.equal((await readdir(join(journal, 'mock-writeback/slack'))).length, 5);
 
   if (agentMode === 'mock') {
     await send({ ...trigger, team_id: 'TOTHER1' }, 2, /outside the approved Slack workspace/u);
@@ -204,15 +209,16 @@ try {
   assert.deepEqual(after.filter(step => step.label), before.filter(step => step.label));
 
   const replies = (await Promise.all(after.filter(step => step.step.startsWith('slack-')).map(output)));
-  assert.equal(replies.length, 2);
-  assert.equal((await readdir(join(journal, 'mock-writeback/slack'))).length, 2);
+  assert.equal(replies.length, 6);
+  assert.deepEqual(replies.slice(0, 5), parkedReplies);
+  assert.equal((await readdir(join(journal, 'mock-writeback/slack'))).length, 6);
   for (const effect of replies) {
     assert.equal(effect.verb, 'reply');
     assert.equal(effect.params.threadTs, trigger.event.ts);
     assert.equal(effect.receipt.channel, trigger.event.channel);
     assert.match(effect.params.text, /^\[MOCK SLACK · SIMULATION\]/u);
   }
-  assert.match(replies[1].params.text, /\*Done\*[\s\S]+\*Next\*[\s\S]+\*Blocked\* None\./u);
+  assert.match(replies[5].params.text, /\*Lead summary\*[\s\S]+\*Done\*[\s\S]+\*Next\*[\s\S]+\*Blocked\* None\./u);
   evidence.approved = {
     runId: parked.runId, waitId: parked.humanWait.waitId, request: parked.request,
     plan, executionOrder: ordered.map(task => task.id), initialReview: firstReview, repair: repair.rules,

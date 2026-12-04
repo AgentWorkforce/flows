@@ -8,26 +8,22 @@ import { answerFlow } from '../../packages/sdk/dist/cli/answer.js';
 import { runDirectFlow } from '../../packages/sdk/dist/cli/direct-run.js';
 import { resumeFlow } from '../../packages/sdk/dist/cli/run.js';
 import { ensureDaemon } from '../../packages/sdk/dist/daemon-lifecycle.js';
+import { slackMount } from '../../packages/sdk/dist/slack-preflight.js';
 import {
-  approvalAttribution, approvalQuestion, approverIdentity, CHANNEL_ID, EVENT_ID, MOCK_PROMPT_TS,
-  record, REQUEST_ID, SLACK_TS, TEAM_ID, USER_ID,
+  approvalAttribution, approvalQuestion, approverIdentity, CHANNEL_ID, MOCK_PROMPT_TS,
+  REQUEST_ID, SLACK_TS, TEAM_ID, USER_ID,
 } from './contracts.ts';
+import { decision, mention, readEnvelope, requireMatch } from './slack-envelope.mjs';
 
 const flow = fileURLToPath(new URL('./uc1.flow.ts', import.meta.url));
 const agentCli = fileURLToPath(new URL('./agent-cli', import.meta.url));
-const mention = /^<@[UW][A-Z0-9]{2,31}> nabis-uc1$/u;
-const decision = /^(approve|decline) (UC1-[a-f0-9]{16})$/u;
-
-function requireMatch(value, pattern, description) {
-  if (typeof value !== 'string' || !pattern.test(value)) throw new Error(`Invalid ${description}.`);
-  return value;
-}
+const fixtures = fileURLToPath(new URL('./fixtures', import.meta.url));
 
 function scope(env) {
-  const mode = requireMatch(env.UC1_SLACK_MODE, /^(mock|live)$/u, 'UC1_SLACK_MODE');
+  const mode = requireMatch(env.UC1_SLACK_MODE ?? 'live', /^(mock|live)$/u, 'UC1_SLACK_MODE');
   const state = env.UC1_STATE_DIR;
   if (!state) throw new Error('Set UC1_STATE_DIR to a private local directory.');
-  if (mode === 'live' && !env.RELAYFILE_MOUNT_PATH) {
+  if (mode === 'live' && (!env.RELAYFILE_MOUNT_PATH || !slackMount(env))) {
     throw new Error('Live UC1 requires the existing approved Relayfile Slack mount.');
   }
   return {
@@ -42,26 +38,6 @@ function scope(env) {
 // dashboard reporting. Only Slack writeback uses an integration in live mode.
 const localAgent = { localAgent: true };
 const journalDir = config => join(config.state, 'journal');
-
-function readEnvelope(value, config) {
-  const envelope = record(value);
-  const event = record(envelope.event);
-  if (envelope.type !== 'event_callback' || envelope.team_id !== config.team || event.channel !== config.channel) {
-    throw new Error('Event is outside the approved Slack workspace and test channel.');
-  }
-  if (envelope.is_ext_shared_channel === true || event.subtype !== undefined || event.bot_id !== undefined
-    || event.app_id !== undefined || [event.team, event.user_team, event.source_team]
-      .some(team => team !== undefined && team !== config.team)) {
-    throw new Error('Expected an original message from a user in the approved workspace.');
-  }
-  if (event.type !== 'app_mention' && event.type !== 'message') {
-    throw new Error('Expected a Slack app_mention or threaded message.');
-  }
-  requireMatch(event.user, USER_ID, 'Slack sender ID');
-  requireMatch(event.ts, SLACK_TS, 'Slack message timestamp');
-  requireMatch(envelope.event_id, EVENT_ID, 'Slack event ID');
-  return { event, eventId: envelope.event_id };
-}
 
 function requestFor(config, thread) {
   const digest = createHash('sha256').update([config.mode, config.team, config.channel, thread].join('/')).digest('hex');
@@ -165,13 +141,21 @@ async function answer(config, event, eventId) {
 
 try {
   const [eventPath, ...extra] = process.argv.slice(2);
-  if (!eventPath || extra.length) throw new Error('Usage: node slack-event.mjs <verified-slack-event.json>');
+  if (!eventPath || extra.length) throw new Error('Usage: node slack-event.mjs <verified-slack-event.json|->');
   const config = scope(process.env);
-  const { event, eventId } = readEnvelope(JSON.parse(await readFile(eventPath, 'utf8')), config);
+  let json = '';
+  if (eventPath === '-') {
+    process.stdin.setEncoding('utf8');
+    for await (const chunk of process.stdin) json += chunk;
+  } else {
+    json = await readFile(eventPath, 'utf8');
+  }
+  const { event, eventId } = readEnvelope(JSON.parse(json), config);
   const work = join(config.state, 'work');
   await mkdir(work, { recursive: true, mode: 0o700 });
   if (config.mode === 'live') process.env.RELAYFILE_MOUNT_PATH = resolve(process.env.RELAYFILE_MOUNT_PATH);
-  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(path => resolve(path));
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(path => resolve(path))
+    .filter(path => config.mode !== 'live' || path !== fixtures);
   process.env.PATH = [agentCli, ...pathEntries.filter(path => path !== agentCli)].join(delimiter);
   process.chdir(work);
   process.env.RELAYFLOWS_SLACK_MOCK = config.mode === 'mock' ? '1' : '0';

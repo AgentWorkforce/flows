@@ -6,8 +6,10 @@ JSON rule table. The demo asks the coders to omit the held-pickup rule on the
 first pass. A reviewer rejects that omission, a repair agent adds the rule, and
 a second review and deterministic routing checks must both pass.
 
-Flows writes the approval prompt into the originating Slack thread and parks
-on `f.human`. A verified reply from the designated user must match the
+The thread shows the lead's assignments, the first coder build, the reviewer's
+send-back, the repair, the approval pause, and the lead's summary. Flows
+posts the approval prompt in the originating thread and parks on
+`f.human`. A verified reply from the designated user must match the
 workspace, channel, thread, run reference, and open wait. Approval records
 the repaired table as a simulated shipment in the local journal. Decline
 closes the run without a shipment record. Both paths reply in the same thread
@@ -38,6 +40,7 @@ RELAYFLOWS_SLACK_MOCK=1 node packages/sdk/dist/cli.js check --json examples/nabi
 npm run typecheck:examples --prefix packages/surface
 node examples/nabis-uc1/verify.mjs
 node examples/nabis-uc1/verify.mjs --real-agent
+node --test examples/nabis-uc1/slack-envelope.test.mjs
 ```
 
 The first verification uses mock Codex and mock Slack. It checks approval,
@@ -45,11 +48,12 @@ decline, duplicate delivery, competing decisions, wrong workspace or channel,
 wrong approver or thread, stale approval, and bot replies. The second runs
 signed-in Codex with `gpt-5.6-sol` and keeps Slack mocked. Both modes start
 the real local daemon, check the journal before and after approval, and print
-redacted JSON receipts from the journal. The shim runs Codex in a separate,
+redacted JSON receipts for the six threaded replies and the approval. The shim runs Codex in a separate,
 read-only working directory with shell, delegated agents, apps, plugins, hooks,
 and web search disabled. See the recorded
 [mock-agent run](verification/mock-agent-mock-slack.json) and
-[real-agent run](verification/real-agent-mock-slack.json).
+[real-agent run](verification/real-agent-mock-slack.json) for the original
+two-reply demonstration.
 
 The real-agent verifier passed on Node 26.8.1 with `gpt-5.6-sol`. To send the
 two mock Slack callbacks individually, use the team and channel from the
@@ -74,49 +78,59 @@ invocations to Cloud even when `FLOWS_CLOUD_MIRROR=0`. Use the event bridge
 below. It calls the same local SDK lifecycle directly with no mirroring or
 observer registration.
 
-## Use the approved test channel
+## Record from a real Slack mention
 
-This path expects an existing Relayfile Slack writeback mount and an existing
-trusted event source that has authenticated the Slack callback. The bridge
-is a local event consumer. The source hands it a JSON file containing the
-callback's `type`, `team_id`, `event_id`, and inner `event`, as in
-[the mock mention](fixtures/mention.json). Run the bridge as the operator
-account and keep the event input and state directory private to that account
-and the trusted producer. Slack identities come from the verified event
-fields.
+### One-time setup
 
-Set these for the approved workspace, channel and approver. Use a fresh state
-directory for the demo, and keep its path for subsequent events.
+1. Build the checkout, sign in to the real Codex CLI on `PATH`, and set
+   `RELAYFLOWD_BIN` if using a separate native build.
+2. In the approved Slack workspace, enable Socket Mode on the demo app.
+   Load its app-level `xapp-` token with `connections:write` into
+   `UC1_SLACK_APP_TOKEN` in the operator's shell. Subscribe the bot to
+   `app_mention` and `message.channels` with `app_mentions:read` and
+   `channels:history`. Install the app and invite it to **#watchdog-test**
+   (`C0B9Z4CLG1J`).
+   [Socket Mode setup](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+3. Use an existing approved Relayfile writeback connection with access to the
+   same channel and `chat:write` for its Slack bot. Point
+   `RELAYFILE_MOUNT_PATH` at the root containing `slack/`. Keep that mount
+   running with writeback enabled while recording. The listener uses the app
+   token for ingress and Relayfile for replies. It has no `SLACK_BOT_TOKEN`
+   setting.
+4. Set `UC1_SLACK_TEAM` to the approved Slack workspace ID,
+   `UC1_SLACK_BOT_USER` to the demo app's bot user ID (the ID inside the
+   mention), and `UC1_SLACK_APPROVER` to the human Slack user ID who posts
+   both the trigger and the decision. Set `UC1_STATE_DIR` to a fresh private
+   directory, for example with `export UC1_STATE_DIR="$(mktemp -d)"`. Keep
+   that path for the whole recording.
+
+### Run the recording
 
 ```sh
-export UC1_SLACK_MODE=live
-export UC1_SLACK_TEAM='<approved-workspace-id>'
-export UC1_SLACK_CHANNEL='<approved-test-channel-id>'
-export UC1_SLACK_APPROVER='<designated-user-id>'
-export RELAYFILE_MOUNT_PATH='<existing-approved-mount>'
-export UC1_STATE_DIR="$(mktemp -d)"
-node examples/nabis-uc1/slack-event.mjs /path/to/verified-slack-event.json
+node examples/nabis-uc1/slack-listen.mjs
 ```
 
-1. In the approved channel, send a top-level `@YourSlackApp nabis-uc1` mention.
-   The trusted source passes the `app_mention` callback to the bridge. Exit
-   code 3 and a `parked` receipt mean the workflow posted its approval prompt
-   and is waiting. Save the printed `runId` and `humanWait.waitId`.
-2. The designated user replies `approve UC1-…` or `decline UC1-…` in the
-   original thread using the reference in the prompt. The source passes the
-   corresponding unedited Slack `message` callback to the same command and
-   state directory. Exit 75 means the source should retry the same event
-   because the park has yet to be recorded.
-3. Inspect the thread summary and the local journal. A successful simulation
-   records one shipment receipt and a confirmed reply. A decline records the
-   decision and a blocked summary.
+1. Wait for the listening message. As the designated human, select the actual
+   app in Slack's mention picker and post `@YourSlackApp nabis-uc1` as a new
+   message in **#watchdog-test**. Socket Mode delivers the authenticated
+   callback to the listener, which filters it and passes it to
+   `slack-event.mjs`. The bridge starts the real Codex flow and all
+   writebacks go to the originating thread.
+2. Leave the approval pause visible for the recording. When ready, reply
+   `approve UC1-…` or `decline UC1-…` as the designated human in that
+   thread, using the reference from the prompt. The listener forwards the
+   scoped `message` event to the bridge, which checks the journaled gate.
+3. Inspect the lead's **Done / Next / Blocked** reply. Save the terminal's
+   `runId` and `humanWait.waitId` if you need the local receipts. Stop the
+   listener with Ctrl-C after the summary.
 
 ```sh
 node packages/sdk/dist/cli.js status --json --data-dir "$UC1_STATE_DIR/journal" '<run-id>'
 ```
 
-The bridge accepts a fixed demo command and supplies a fictional routing task
-to the agents. The Slack connection supplies trigger and approval metadata.
-All shipping is simulated. Live Slack delivery remains unverified pending the
-approved workspace, test channel, designated approver, and trusted inbound
-event source.
+Recording uses real Codex agents and live Slack transport. The routing task
+is fictional and the only shipment is a local journal receipt. A live
+recording with the approved Slack connection is still pending. For a separate
+authenticated event source, the one-shot bridge also accepts a private
+verified callback file or `-` for stdin, with `UC1_SLACK_CHANNEL` set
+explicitly. The listener supplies this value automatically.

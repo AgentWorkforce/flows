@@ -27,9 +27,11 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
   }
 
   const label = input.mode === 'mock' ? '[MOCK SLACK · SIMULATION]' : '[SIMULATION]';
-  const reply = (text: string) => f.slack.reply(input.channel, input.thread, `${label} ${input.request}\n${text}`);
+  const reply = (role: string, text: string) =>
+    f.slack.reply(input.channel, input.thread, `${label} ${input.request}\n${role}\n${text}`);
+  const summaryRole = ':clipboard: *Lead summary*';
   const blocked = async (done: string, reason: string, next: string) => {
-    await reply(`*Done* ${done}\n*Next* ${next}\n*Blocked* ${reason}`);
+    await reply(summaryRole, `*Done* ${done}\n*Next* ${next}\n*Blocked* ${reason}`);
     f.done('step_failed', { detail: reason });
   };
 
@@ -40,6 +42,11 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
     + '{"tasks":[{"id":"task-name","statuses":["ready"],"dependsOn":[]}]} with your full graph.'));
   const tasks = orderedTasks(plan);
   if (!tasks) return blocked('Received the test trigger.', 'Planner did not return a usable task graph.', 'Start a new demo thread.');
+  const assignments = tasks.map(task => {
+    const dependency = task.dependsOn.length ? ` (after ${task.dependsOn.join(', ')})` : '';
+    return `• ${task.id} → coder for ${task.statuses.join(', ')}${dependency}`;
+  });
+  await reply(':compass: *Lead*', `Scope: update fictional pickup routing for ready, held, and canceled pickups.\n${assignments.join('\n')}`);
 
   const candidate: Record<string, unknown> = {};
   for (const task of tasks) {
@@ -56,15 +63,19 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
     }
     Object.assign(candidate, rules);
   }
+  if (candidate.ready !== routes.ready || candidate.canceled !== routes.canceled) {
+    return blocked('Generated and executed the task graph.', 'The first pass did not match the ready and canceled rules.', 'Inspect the coder steps and start a new demo thread.');
+  }
+  await reply(':hammer: *Coder*', `Built the first pass: ready → ${candidate.ready}, canceled → ${candidate.canceled}.`);
 
   const firstReview = agentJson(await agent(f, 'review-first',
     `UC1 first review. Compare candidate ${JSON.stringify(candidate)} with contract ${contract}. `
     + `Return {"verdict":"reject","finding":"${missingHold}"} if only the held rule is absent; `
     + 'otherwise report a different finding or approve a complete candidate.'));
-  if (firstReview.verdict !== 'reject' || firstReview.finding !== missingHold
-    || candidate.ready !== routes.ready || candidate.canceled !== routes.canceled || Object.hasOwn(candidate, 'held')) {
+  if (firstReview.verdict !== 'reject' || firstReview.finding !== missingHold || Object.hasOwn(candidate, 'held')) {
     return blocked('Generated and executed the task graph.', 'The first review did not confirm the intended missing held route.', 'Inspect the first review and start a new demo thread.');
   }
+  await reply(':mag: *Reviewer*', 'Rejected the first pass because it omitted the held-pickup rule. Sent the routing table back to add it.');
 
   const repair = agentJson(await agent(f, 'repair',
     `UC1 repair. Reviewer finding: ${missingHold}. Fix the fictional routing table ${JSON.stringify(candidate)} `
@@ -77,10 +88,10 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
     || !Object.entries(routes).every(([status, destination]) => repaired[status] === destination)) {
     return blocked('First reviewer rejected the missing held route. A repair was attempted.', 'The repaired rules did not clear review and all routing checks.', 'Inspect the repair and start a new demo thread.');
   }
+  await reply(':wrench: *Repair*', `Added held → ${repaired.held}. The reviewer accepted the repaired table and all three routing checks passed.`);
 
-  const prompt = await reply(
-    `First review rejected the missing held route. Repair passed all three routing checks and re-review.\n`
-    + `<@${input.approver}>, reply in this thread with \`approve ${input.request}\` or \`decline ${input.request}\`.`);
+  const prompt = await reply(':pause_button: *Waiting for human approval*',
+    `<@${input.approver}>, reply in this thread with \`approve ${input.request}\` or \`decline ${input.request}\`.`);
   if (prompt.channel !== input.channel || !(input.mode === 'mock' ? MOCK_PROMPT_TS : SLACK_TS).test(prompt.ts)) {
     return f.done('step_failed', { detail: 'Slack did not return a confirmed prompt for the test channel.' });
   }
@@ -91,7 +102,7 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
     pattern: `"note":"${source}Ev[A-Za-z0-9]{2,32}:\\d{10}\\.\\d{6}","answeredBy":"${to}"`,
   });
   if (!approved) {
-    await reply('*Done* Repaired rules passed review.\n*Next* Start a new test thread for another decision.\n*Blocked* The designated approver declined.');
+    await reply(summaryRole, '*Done* Repaired rules passed review.\n*Next* Start a new test thread for another decision.\n*Blocked* The designated approver declined.');
     return f.done('declined', { detail: 'The designated Slack approver declined.' });
   }
 
@@ -99,7 +110,7 @@ export default flow<RunInput>('nabis-uc1', { tools: { slack: true } }, async (f,
   await f.run(`printf '%s\\n' ${shellWord(JSON.stringify({
     action: 'simulate-ship', request: input.request, rules: repaired,
   }))}`);
-  await reply('*Done* Planned, coded, rejected once, repaired, re-reviewed, and recorded simulated shipment after approval.\n'
+  await reply(summaryRole, '*Done* Planned, coded, rejected once, repaired, re-reviewed, and recorded simulated shipment after approval.\n'
     + '*Next* Inspect the run journal and compare the routing rules.\n*Blocked* None.');
   f.done('success', { detail: 'Simulated shipment recorded after Slack approval.' });
 });
