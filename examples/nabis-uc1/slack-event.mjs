@@ -1,12 +1,11 @@
+import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JournalClient } from '../../packages/sdk/dist/index.js';
 import { readHumanWait } from '../../packages/sdk/dist/authored-human.js';
-import { answerFlow } from '../../packages/sdk/dist/cli/answer.js';
-import { runDirectFlow } from '../../packages/sdk/dist/cli/direct-run.js';
-import { resumeFlow } from '../../packages/sdk/dist/cli/run.js';
 import { ensureDaemon } from '../../packages/sdk/dist/daemon-lifecycle.js';
 import { slackMount } from '../../packages/sdk/dist/slack-preflight.js';
 import {
@@ -16,6 +15,7 @@ import {
 import { decision, mention, readEnvelope, requireMatch } from './slack-envelope.mjs';
 
 const flow = fileURLToPath(new URL('./uc1.flow.ts', import.meta.url));
+const flows = fileURLToPath(new URL('../../packages/sdk/dist/cli.js', import.meta.url));
 const agentCli = fileURLToPath(new URL('./agent-cli', import.meta.url));
 const fixtures = fileURLToPath(new URL('./fixtures', import.meta.url));
 
@@ -34,10 +34,45 @@ function scope(env) {
   };
 }
 
-// Use the same lifecycle as the CLI without the signed-in CLI's automatic
-// dashboard reporting. Only Slack writeback uses an integration in live mode.
-const localAgent = { localAgent: true };
 const journalDir = config => join(config.state, 'journal');
+
+async function readText(stream) {
+  stream.setEncoding('utf8');
+  let text = '';
+  for await (const chunk of stream) text += chunk;
+  return text;
+}
+
+async function invokeFlows(config, command, args, admissionKey) {
+  const env = { ...process.env };
+  const options = ['--json', '--data-dir', journalDir(config)];
+  if (command !== 'answer') {
+    options.push('--local-agent');
+    if (config.mode === 'live') options.push('--cloud-mirror');
+  }
+  if (config.mode === 'mock') {
+    // An empty explicit token blocks the signed-in CLI's Cloud-login fallback.
+    // Rehearsals run the same CLI without opening an Observer or Cloud session.
+    Object.assign(env, { FLOWS_CLOUD_TOKEN: '', FLOWS_CLOUD_MIRROR: '0', FLOWS_NO_OBSERVER: '1' });
+  }
+  if (admissionKey) env.RELAYFLOW_AUTHORED_ADMISSION_KEY = admissionKey;
+
+  // The CLI prints the Observer URL and dashboard receipt to the local
+  // terminal as soon as they are available. Never include an Observer key
+  // in the bridge's JSON receipt, state file, or Slack replies.
+  const child = spawn(process.execPath, [flows, command, ...options, ...args], {
+    env, stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const [[status], stdout] = await Promise.all([once(child, 'close'), readText(child.stdout)]);
+  let report;
+  try { report = JSON.parse(stdout); }
+  catch { throw new Error(`flows ${command} did not return a JSON receipt (exit ${status ?? 'signal'}).`); }
+  if (config.mode === 'live' && command !== 'answer' && report.runId && !report.observerUrl) {
+    console.error('UC1 Observer link unavailable. Check the local Agent Relay workspace configuration.');
+  }
+  delete report.observerUrl;
+  return { status, report };
+}
 
 function requestFor(config, thread) {
   const digest = createHash('sha256').update([config.mode, config.team, config.channel, thread].join('/')).digest('hex');
@@ -66,9 +101,7 @@ async function start(config, event, eventId) {
 
   const { mode, team, channel, approver } = config;
   const input = { mode, team, channel, approver, thread: event.ts, request, triggerEvent: eventId };
-  const { report, exitCode: status } = await runDirectFlow(flow, JSON.stringify(input), journalDir(config), {
-    ...localAgent, authoredAdmissionKey: `nabis-${request}`,
-  });
+  const { report, status } = await invokeFlows(config, 'run', [flow, '--input', JSON.stringify(input)], `nabis-${request}`);
   if (status === 3 && report.humanWait) {
     const { to, question, waitId } = report.humanWait;
     const prompt = /^Approve simulated shipment for (UC1-[a-f0-9]{16}) \(Slack prompt ([\w.-]+)\)\?$/u.exec(question);
@@ -77,10 +110,12 @@ async function start(config, event, eventId) {
     if (to !== approverIdentity(approver) || prompt?.[1] !== request || !validTs || !/^human-\d+$/u.test(waitId)) {
       throw new Error('The journaled approval question does not match the Slack prompt.');
     }
-    const { runId, socketPath, humanWait } = report;
+    const { runId, socketPath, humanWait, cloudRunId, dashboardUrl } = report;
     await saveState(path, { input, runId, waitId, promptTs });
     const diagnostics = report.diagnostics.filter(diagnostic => diagnostic.severity === 'warning');
-    return { status, report: { runId, socketPath, status: 'parked', humanWait, request, transport: mode, diagnostics } };
+    return { status, report: {
+      runId, socketPath, status: 'parked', humanWait, request, transport: mode, diagnostics, cloudRunId, dashboardUrl,
+    } };
   } else if (report.runId && report.completionReason && status !== 3) {
     await saveState(path, { input, runId: report.rootRunId ?? report.runId });
   }
@@ -129,13 +164,13 @@ async function answer(config, event, eventId) {
   // with a competing answer. The same Slack event can be retried after a crash.
   let recorded = await recordedDecision(daemon.socketPath, state);
   if (!recorded) {
-    await answerFlow(state.runId, state.waitId, approved, journalDir(config), { answeredBy: identity, note });
+    await invokeFlows(config, 'answer', [state.runId, state.waitId, approved ? 'yes' : 'no', '--by', identity, '--note', note]);
     recorded = await recordedDecision(daemon.socketPath, state);
   }
   if (recorded?.answeredBy !== identity || recorded.note !== note || recorded.answer !== approved) {
     throw new Error('This run did not accept this Slack decision.');
   }
-  const { report, exitCode: status } = await resumeFlow(state.runId, journalDir(config), localAgent);
+  const { report, status } = await invokeFlows(config, 'resume', [state.runId]);
   return { status, report: { ...report, request, transport: config.mode, decision: approved ? 'approved' : 'declined' } };
 }
 
@@ -143,13 +178,7 @@ try {
   const [eventPath, ...extra] = process.argv.slice(2);
   if (!eventPath || extra.length) throw new Error('Usage: node slack-event.mjs <verified-slack-event.json|->');
   const config = scope(process.env);
-  let json = '';
-  if (eventPath === '-') {
-    process.stdin.setEncoding('utf8');
-    for await (const chunk of process.stdin) json += chunk;
-  } else {
-    json = await readFile(eventPath, 'utf8');
-  }
+  const json = eventPath === '-' ? await readText(process.stdin) : await readFile(eventPath, 'utf8');
   const { event, eventId } = readEnvelope(JSON.parse(json), config);
   const work = join(config.state, 'work');
   await mkdir(work, { recursive: true, mode: 0o700 });

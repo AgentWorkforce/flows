@@ -47,8 +47,10 @@ The first verification uses mock Codex and mock Slack. It checks approval,
 decline, duplicate delivery, competing decisions, wrong workspace or channel,
 wrong approver or thread, stale approval, and bot replies. The second runs
 signed-in Codex with `gpt-5.6-sol` and keeps Slack mocked. Both modes start
-the real local daemon, check the journal before and after approval, and print
-redacted JSON receipts for the six threaded replies and the approval. The shim runs Codex in a separate,
+the real local daemon and exercise `flows run`, `flows answer`, and
+`flows resume` with Cloud reporting and Observer disabled. They check the
+journal before and after approval and print redacted JSON receipts for the
+six threaded replies and the approval. The shim runs Codex in a separate,
 read-only working directory with shell, delegated agents, apps, plugins, hooks,
 and web search disabled. See the recorded
 [mock-agent run](verification/mock-agent-mock-slack.json) and
@@ -73,17 +75,16 @@ successfully after stopping the local daemon while the run was parked.
 The [SDK regression receipt](verification/helper-resume-regression.txt)
 shows the failure without the helper replay fix and the pass with it restored.
 
-The checkout's signed-in CLI can report regular `flows run` and `flows resume`
-invocations to Cloud even when `FLOWS_CLOUD_MIRROR=0`. Use the event bridge
-below. It calls the same local SDK lifecycle directly with no mirroring or
-observer registration.
-
 ## Record from a real Slack mention
 
 ### One-time setup
 
 1. Build the checkout, sign in to the real Codex CLI on `PATH`, and set
-   `RELAYFLOWD_BIN` if using a separate native build.
+   `RELAYFLOWD_BIN` if using a separate native build. Sign in with
+   `agent-relay cloud login` for the Cloud dashboard. For the Observer link,
+   use the approved active Agent Relay workspace or configure
+   `RELAYCAST_WORKSPACE_KEY` in the local environment. Keep
+   `FLOWS_NO_OBSERVER` unset for the recording.
 2. In the approved Slack workspace, enable Socket Mode on the demo app.
    Load its app-level `xapp-` token with `connections:write` into
    `UC1_SLACK_APP_TOKEN` in the operator's shell. Subscribe the bot to
@@ -106,8 +107,19 @@ observer registration.
 
 ### Run the recording
 
+From the built repository root, launch the listener and leave its terminal open:
+
 ```sh
 node examples/nabis-uc1/slack-listen.mjs
+```
+
+The listener hands verified callbacks to `slack-event.mjs`. The bridge invokes
+the Flows CLI built by this checkout:
+
+```text
+flows run --local-agent --cloud-mirror --json --data-dir <journal> <flow> --input <scoped-flow-input-json>
+flows answer --json --data-dir <journal> <run-id> <wait-id> <yes-or-no> --by slack:@<user-id> --note <event-receipt>
+flows resume --local-agent --cloud-mirror --json --data-dir <journal> <run-id>
 ```
 
 1. Wait for the listening message. As the designated human, select the actual
@@ -123,6 +135,20 @@ node examples/nabis-uc1/slack-listen.mjs
 3. Inspect the lead's **Done / Next / Blocked** reply. Save the terminal's
    `runId` and `humanWait.waitId` if you need the local receipts. Stop the
    listener with Ctrl-C after the summary.
+
+### Follow the run
+
+The terminal prints `Observer: https://agentrelay.com/observer?key=ot_live_<redacted>`
+when the run's Observer link is ready. Open it locally to see the live step
+progress and approval pause. Keep the keyed link out of Relay messages,
+Slack replies, and recordings.
+
+The terminal also prints `Dashboard: <cloud-base>/dashboard/workflow/<cloud-run-id>/runner`
+after Cloud registers the run. Open the dashboard to follow the run graph,
+agent handoffs, step transcripts, Slack effects, and approval outcome. The
+Cloud dashboard links the parked attempt to the resumed attempt. The local
+journal retains the same run ID throughout, including the approval and the
+final summary.
 
 ```sh
 node packages/sdk/dist/cli.js status --json --data-dir "$UC1_STATE_DIR/journal" '<run-id>'

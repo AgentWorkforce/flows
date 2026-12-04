@@ -44,7 +44,7 @@ async function listen(url, config, signal, deliver) {
     try { frame = record(JSON.parse(data)); } catch { return; }
     if (frame.type === 'hello') {
       clearTimeout(handshake);
-      console.log('UC1 is listening in #watchdog-test. Post @YourSlackApp nabis-uc1 as a new message.');
+      console.log('UC1 is listening in #watchdog-test. Post @YourSlackApp nabis-uc1 as a new message. The Flows CLI will print the recording links here.');
     } else if (frame.type === 'disconnect') {
       close();
     } else if (typeof frame.envelope_id === 'string' && frame.envelope_id && socket.readyState === WebSocket.OPEN) {
