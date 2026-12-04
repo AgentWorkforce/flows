@@ -1,6 +1,6 @@
 # Nabis UC1 — pickup routing demo
 
-A Slack mention starts a run for a fictional pickup-routing change. A planner
+A Slack message starts a run for a fictional pickup-routing change. A planner
 generates a task graph at runtime. Coders run in dependency order and produce a
 JSON rule table. The demo asks the coders to omit the held-pickup rule on the
 first pass. A reviewer rejects that omission, a repair agent adds the rule, and
@@ -10,7 +10,7 @@ The thread shows the lead's assignments, the first coder build, the reviewer's
 send-back, the repair, the approval pause, and the lead's summary. Flows
 posts the approval prompt in the originating thread and parks on
 `f.human`. A verified reply from the designated user must match the
-workspace, channel, thread, run reference, and open wait. Approval records
+workspace, channel, thread, and open wait. The local bridge also checks the run reference. Approval records
 the repaired table as a simulated shipment in the local journal. Decline
 closes the run without a shipment record. Both paths reply in the same thread
 with **Done**, **Next**, and **Blocked**.
@@ -40,7 +40,7 @@ RELAYFLOWS_SLACK_MOCK=1 node packages/sdk/dist/cli.js check --json examples/nabi
 npm run typecheck:examples --prefix packages/surface
 node examples/nabis-uc1/verify.mjs
 node examples/nabis-uc1/verify.mjs --real-agent
-node --test examples/nabis-uc1/slack-envelope.test.mjs examples/nabis-uc1/slack-inbox.test.mjs
+node --test examples/nabis-uc1/*.test.mjs
 ```
 
 The first verification uses mock Codex and mock Slack. It checks approval,
@@ -75,7 +75,36 @@ successfully after stopping the local daemon while the run was parked.
 The [SDK regression receipt](verification/helper-resume-regression.txt)
 shows the failure without the helper replay fix and the pass with it restored.
 
-## Record from a real Slack mention
+## Hosted Slack recording
+
+This path uses the Cloud workspace's existing Slack connection. The hosted
+runner supplies the Relayfile mount for `f.slack.reply`. Connect the
+`AgentWorkforce/flows` repository and Codex/OpenAI account in the same Cloud
+workspace, and sign in to the Flows CLI. The Slack approver handle for this
+demo is `khaliq`.
+
+After deployment is authorized, deploy the self-contained source:
+
+```sh
+flows deploy examples/nabis-uc1/uc1.flow.ts \
+  --repo AgentWorkforce/flows \
+  --on 'slack:channel=C0B9Z4CLG1J,contains=[UC1 SYNTHETIC] nabis-uc1' \
+  --approver khaliq --agents codex --name nabis-uc1 --no-connect
+```
+
+The designated operator posts exactly `[UC1 SYNTHETIC] nabis-uc1` as a
+top-level message in **#watchdog-test** (`C0B9Z4CLG1J`). UC1 checks the
+normalized Cloud input and the mounted Slack message before starting any
+agents or replies. Cloud posts the `f.human` question in the trigger thread.
+The designated operator replies `yes` or `no` to resume. Inspect the linked
+run in the Cloud dashboard. Cloud may add its own acknowledgement and
+terminal receipt alongside the demo's role updates.
+
+The hosted test exercises the input and mounted-record checks and approval
+branches using local fixtures. A deployment and Slack rehearsal in the
+approved workspace are pending.
+
+## Local recording from a real Slack mention
 
 ### One-time setup
 

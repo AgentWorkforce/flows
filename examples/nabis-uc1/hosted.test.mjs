@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { getFlowDefinition } from '@relayflows/surface/runtime';
+import uc1, { routes } from './uc1.flow.ts';
+
+delete process.env.RELAYFLOWS_SLACK_MOCK;
+
+const text = '[UC1 SYNTHETIC] nabis-uc1';
+const channel = 'C0B9Z4CLG1J';
+const ts = '1780000000.000001';
+const path = '/slack/channels/C0B9Z4CLG1J__watchdog-test/messages/1780000000_000001/meta.json';
+const trigger = {
+  approver: 'khaliq',
+  issue: { source: 'slack', body: text, channelId: channel },
+  event: { provider: 'slack', eventType: 'message.created', deliveryId: 'fixture-delivery', paths: [path] },
+};
+const record = { channel, ts, text, user: 'U0ADJH4P83T', is_bot: false, thread_ts: null };
+const responses = {
+  planner: { tasks: [
+    { id: 'baseline', statuses: ['ready', 'canceled'], dependsOn: [] },
+    { id: 'held', statuses: ['held'], dependsOn: ['baseline'] },
+  ] },
+  'coder-baseline': { rules: { ready: routes.ready, canceled: routes.canceled } },
+  'coder-held': { rules: {} },
+  'review-first': { verdict: 'reject', finding: 'missing-held-route' },
+  repair: { rules: routes },
+  'review-repair': { verdict: 'approve' },
+};
+
+async function rehearse(t, { input = trigger, message = record, approve = true } = {}) {
+  const fixture = await mkdtemp(join(tmpdir(), 'uc1-hosted-fixture-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  const recordPath = join(fixture, path);
+  await mkdir(dirname(recordPath), { recursive: true });
+  await writeFile(recordPath, JSON.stringify(message));
+  const calls = { commands: [], replies: [], agents: [], gates: [], verdict: '' };
+  await getFlowDefinition(uc1).body({
+    async run(command) {
+      calls.commands.push(command);
+      const child = spawnSync(command, {
+        shell: true, encoding: 'utf8', env: { PATH: process.env.PATH, RELAYFILE_MOUNT_PATH: fixture },
+      });
+      assert.ifError(child.error);
+      return { ok: child.status === 0, stdout: child.stdout };
+    },
+    async agent(name, { cli }) {
+      assert.equal(cli, 'codex');
+      assert.ok(responses[name]);
+      calls.agents.push(name);
+      return { completionReason: 'success', summary: JSON.stringify(responses[name]) };
+    },
+    slack: {
+      async reply(channelId, thread, content) {
+        assert.equal(channelId, channel);
+        assert.equal(thread, ts);
+        calls.replies.push(content);
+      },
+    },
+    async human(question, recipient) {
+      calls.gates.push({ question, recipient, repliesWhenParked: calls.replies.length });
+      return approve;
+    },
+    done(verdict) { calls.verdict = verdict; },
+  }, input);
+  return calls;
+}
+
+test('uses the native approver gate between the role replies and simulated shipment', async t => {
+  const calls = await rehearse(t, { message: { provider: 'slack', payload: record } });
+  assert.equal(calls.verdict, 'success');
+  assert.deepEqual(calls.agents, Object.keys(responses));
+  assert.deepEqual(calls.gates, [{
+    question: 'Approve simulated shipment for UC1-1780000000000001? Reply yes or no in this thread.',
+    recipient: { to: 'khaliq' },
+    repliesWhenParked: 4,
+  }]);
+  assert.equal(calls.replies.length, 5); // Cloud delivers the approval prompt.
+  assert.match(calls.replies.at(-1), /\*Lead summary\*[\s\S]+\*Blocked\* None\./u);
+  assert.match(calls.commands.at(-1), /simulate-ship/u);
+});
+
+test('records a decline without a simulated shipment', async t => {
+  const calls = await rehearse(t, { approve: false });
+  assert.equal(calls.verdict, 'declined');
+  assert.equal(calls.commands.length, 1);
+  assert.match(calls.replies.at(-1), /designated approver declined/u);
+});
+
+test('blocks other senders, bots, edits and thread replies before any agent or Slack step', async t => {
+  for (const override of [
+    { user: 'UOTHER123' }, { is_bot: true }, { edited_ts: '1780000000.000002' },
+    { thread_ts: '1780000000.000002' }, { raw_event: { ...record, type: 'message', user: 'UOTHER123' } },
+  ]) {
+    const calls = await rehearse(t, { message: { ...record, ...override } });
+    assert.equal(calls.verdict, 'step_failed');
+    assert.equal(calls.commands.length, 1);
+    assert.deepEqual([...calls.agents, ...calls.replies, ...calls.gates], []);
+  }
+});
+
+test('refuses another channel, non-exact commands, other approvers and unrelated event paths', async t => {
+  for (const input of [
+    { ...trigger, issue: { ...trigger.issue, channelId: 'COTHER123' } },
+    { ...trigger, issue: { ...trigger.issue, body: text + ' extra' } },
+    { ...trigger, approver: 'other' },
+    { ...trigger, event: { ...trigger.event, paths: [path.replace('/messages/', '/threads/')] } },
+    { ...trigger, event: { ...trigger.event, paths: [path, path.replace('000001', '000002')] } },
+  ]) {
+    const calls = await rehearse(t, { input });
+    assert.equal(calls.verdict, 'step_failed');
+    assert.deepEqual([...calls.commands, ...calls.agents, ...calls.replies, ...calls.gates], []);
+  }
+});
