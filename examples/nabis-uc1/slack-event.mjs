@@ -20,7 +20,7 @@ const agentCli = fileURLToPath(new URL('./agent-cli', import.meta.url));
 const fixtures = fileURLToPath(new URL('./fixtures', import.meta.url));
 
 function scope(env) {
-  const mode = requireMatch(env.UC1_SLACK_MODE ?? 'live', /^(mock|live)$/u, 'UC1_SLACK_MODE');
+  const mode = requireMatch(env.UC1_SLACK_MODE, /^(mock|live)$/u, 'UC1_SLACK_MODE');
   const state = env.UC1_STATE_DIR;
   if (!state) throw new Error('Set UC1_STATE_DIR to a private local directory.');
   if (mode === 'live' && (!env.RELAYFILE_MOUNT_PATH || !slackMount(env))) {

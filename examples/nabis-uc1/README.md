@@ -40,7 +40,7 @@ RELAYFLOWS_SLACK_MOCK=1 node packages/sdk/dist/cli.js check --json examples/nabi
 npm run typecheck:examples --prefix packages/surface
 node examples/nabis-uc1/verify.mjs
 node examples/nabis-uc1/verify.mjs --real-agent
-node --test examples/nabis-uc1/slack-envelope.test.mjs
+node --test examples/nabis-uc1/slack-envelope.test.mjs examples/nabis-uc1/slack-inbox.test.mjs
 ```
 
 The first verification uses mock Codex and mock Slack. It checks approval,
@@ -136,6 +136,12 @@ flows resume --local-agent --cloud-mirror --json --data-dir <journal> <run-id>
    `runId` and `humanWait.waitId` if you need the local receipts. Stop the
    listener with Ctrl-C after the summary.
 
+The listener saves accepted callbacks under `UC1_STATE_DIR/inbox` before
+acknowledging them to Slack. If a flow command fails twice, correct the issue
+and start the listener again with the same state directory. It replays the
+original callback, including an approval that reached the journal but whose
+resume failed.
+
 ### Follow the run
 
 The terminal prints `Observer: https://agentrelay.com/observer?key=ot_live_<redacted>`
@@ -154,9 +160,9 @@ final summary.
 node packages/sdk/dist/cli.js status --json --data-dir "$UC1_STATE_DIR/journal" '<run-id>'
 ```
 
-Recording uses real Codex agents and live Slack transport. The routing task
-is fictional and the only shipment is a local journal receipt. A live
-recording with the approved Slack connection is still pending. For a separate
-authenticated event source, the one-shot bridge also accepts a private
-verified callback file or `-` for stdin, with `UC1_SLACK_CHANNEL` set
-explicitly. The listener supplies this value automatically.
+The live procedure runs real Codex agents for a fictional routing task and
+records only a simulated shipment. Delivery through the approved Slack
+connection remains unverified. For a separate authenticated event source,
+the one-shot bridge accepts a private verified callback file or `-` for
+stdin. Set `UC1_SLACK_MODE=live` and `UC1_SLACK_CHANNEL` explicitly for that
+path. The Socket Mode listener sets them for you.
