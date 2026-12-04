@@ -9,13 +9,13 @@ import uc1, { routes } from './uc1.flow.ts';
 
 delete process.env.RELAYFLOWS_SLACK_MOCK;
 
-const text = '[UC1 SYNTHETIC] nabis-uc1';
+const text = '<@UBOTDEMO> [UC1 SYNTHETIC] nabis-uc1';
 const channel = 'C0B9Z4CLG1J';
 const ts = '1780000000.000001';
 const path = '/slack/channels/C0B9Z4CLG1J__watchdog-test/messages/1780000000_000001/meta.json';
 const trigger = {
   approver: 'khaliq',
-  issue: { source: 'slack', body: text, channelId: channel },
+  issue: { source: 'slack', body: text, channelId: channel, mentioned: true },
   event: { provider: 'slack', eventType: 'message.created', deliveryId: 'fixture-delivery', paths: [path] },
 };
 const record = { channel, ts, text, user: 'U0ADJH4P83T', is_bot: false, thread_ts: null };
@@ -93,6 +93,7 @@ test('records a decline without a simulated shipment', async t => {
 test('blocks other senders, bots, edits and thread replies before any agent or Slack step', async t => {
   for (const override of [
     { user: 'UOTHER123' }, { is_bot: true }, { edited_ts: '1780000000.000002' },
+    { text: '<@UOTHER123> [UC1 SYNTHETIC] nabis-uc1' },
     { thread_ts: '1780000000.000002' }, { raw_event: { ...record, type: 'message', user: 'UOTHER123' } },
   ]) {
     const calls = await rehearse(t, { message: { ...record, ...override } });
@@ -106,6 +107,8 @@ test('refuses another channel, non-exact commands, other approvers and unrelated
   for (const input of [
     { ...trigger, issue: { ...trigger.issue, channelId: 'COTHER123' } },
     { ...trigger, issue: { ...trigger.issue, body: text + ' extra' } },
+    { ...trigger, issue: { ...trigger.issue, body: '[UC1 SYNTHETIC] nabis-uc1' } },
+    { ...trigger, issue: { ...trigger.issue, mentioned: false } },
     { ...trigger, approver: 'other' },
     { ...trigger, event: { ...trigger.event, paths: [path.replace('/messages/', '/threads/')] } },
     { ...trigger, event: { ...trigger.event, paths: [path, path.replace('000001', '000002')] } },

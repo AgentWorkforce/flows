@@ -86,16 +86,18 @@ demo is `khaliq`.
 After deployment is authorized, deploy the self-contained source:
 
 ```sh
-flows deploy examples/nabis-uc1/uc1.flow.ts \
+node packages/sdk/dist/cli.js deploy examples/nabis-uc1/uc1.flow.ts \
   --repo AgentWorkforce/flows \
-  --on 'slack:channel=C0B9Z4CLG1J,contains=[UC1 SYNTHETIC] nabis-uc1' \
+  --on 'slack:channel=C0B9Z4CLG1J,mentioned=true,contains=[UC1 SYNTHETIC] nabis-uc1' \
   --approver khaliq --agents codex --name nabis-uc1 --no-connect
 ```
 
-The designated operator posts exactly `[UC1 SYNTHETIC] nabis-uc1` as a
-top-level message in **#watchdog-test** (`C0B9Z4CLG1J`). UC1 checks the
-normalized Cloud input and the mounted Slack message before starting any
-agents or replies. Cloud posts the `f.human` question in the trigger thread.
+The designated operator selects **File by Agent Relay** from Slack's mention
+picker and posts `@File by Agent Relay [UC1 SYNTHETIC] nabis-uc1` as a
+top-level message in **#watchdog-test** (`C0B9Z4CLG1J`). Cloud filters the
+channel, the mention and the command. UC1 checks the exact message text
+and the sender in the mounted Slack record before starting any agents
+or replies. Cloud posts the `f.human` question in the trigger thread.
 The designated operator replies `yes` or `no` to resume. Inspect the linked
 run in the Cloud dashboard. Cloud may add its own acknowledgement and
 terminal receipt alongside the demo's role updates.

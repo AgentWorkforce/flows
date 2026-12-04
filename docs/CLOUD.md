@@ -647,7 +647,7 @@ decides which form is meant.
 `--on <provider>[:key=value,…]` takes `github` (`repository`, `labels`,
 `contains`, `events`, and the pull-request subscription opt-outs `reviews`,
 `checks`, `comments`), `gitlab` (`project`, `labels`, `contains`, `events`),
-`slack` (`channel`, `contains`), `linear` (`team`, `project`, `labels`,
+`slack` (`channel`, `contains`, `mentioned`), `linear` (`team`, `project`, `labels`,
 `contains`, `events`), `jira` (`project`, `labels`, `contains`) or `shortcut`
 (`workspace`, `team`, `labels`, `contains`), each at most once. A Linear
 `team` matches the team's name or its key. A Linear `events` is `issues` (the

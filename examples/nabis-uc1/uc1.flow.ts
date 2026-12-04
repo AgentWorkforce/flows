@@ -85,7 +85,7 @@ const shellWord = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 const hostedChannel = 'C0B9Z4CLG1J';
 const hostedApprover = 'khaliq';
 const hostedSender = 'U0ADJH4P83T';
-const hostedCommand = '[UC1 SYNTHETIC] nabis-uc1';
+const hostedMention = /^<@[UW][A-Z0-9]{2,31}> \[UC1 SYNTHETIC\] nabis-uc1$/u;
 const hostedMessagePath = /^\/slack\/channels\/C0B9Z4CLG1J(?:__watchdog-test)?\/messages\/(\d{10})[_.](\d{6})(?:\/meta\.json|\.json)$/u;
 
 function localRun(value: Record<string, unknown>): RunInput | undefined {
@@ -102,7 +102,8 @@ function hostedRun(value: Record<string, unknown>) {
   const issue = record(value.issue);
   const event = record(value.event);
   if (value.approver !== hostedApprover || issue.source !== 'slack' || issue.channelId !== hostedChannel
-    || issue.body !== hostedCommand || event.provider !== 'slack' || event.eventType !== 'message.created'
+    || issue.mentioned !== true || typeof issue.body !== 'string' || !hostedMention.test(issue.body)
+    || event.provider !== 'slack' || event.eventType !== 'message.created'
     || typeof event.deliveryId !== 'string' || !event.deliveryId.trim() || !Array.isArray(event.paths)) return;
 
   const paths = [...new Set(event.paths)].filter((path): path is string =>
@@ -110,7 +111,7 @@ function hostedRun(value: Record<string, unknown>) {
   if (paths.length !== 1) return;
   const path = paths[0]!;
   const [, seconds, fraction] = hostedMessagePath.exec(path)!;
-  return { path, approver: hostedApprover, channel: hostedChannel, thread: `${seconds}.${fraction}`,
+  return { path, text: issue.body, approver: hostedApprover, channel: hostedChannel, thread: `${seconds}.${fraction}`,
     request: `UC1-${seconds}${fraction}` };
 }
 
@@ -159,7 +160,7 @@ export default flow('nabis-uc1', { tools: { slack: true } }, async (f, value) =>
     return f.done('step_failed', { detail: 'Expected a scoped UC1 Slack trigger and the matching Slack transport mode.' });
   }
   if (hosted) {
-    const expected = { channel: hosted.channel, ts: hosted.thread, user: hostedSender, text: hostedCommand };
+    const expected = { channel: hosted.channel, ts: hosted.thread, user: hostedSender, text: hosted.text };
     const check = await f.run(`node -e ${shellWord(checkHostedSlackMessage)} ${shellWord(hosted.path)} ${shellWord(JSON.stringify(expected))}`,
       { onNonZero: 'record' });
     if (!check.ok) return f.done('step_failed', { detail: 'The mounted Slack record did not confirm the synthetic trigger and designated sender.' });
