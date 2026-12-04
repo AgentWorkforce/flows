@@ -92,19 +92,18 @@ node packages/sdk/dist/cli.js deploy examples/nabis-uc1/uc1.flow.ts \
   --approver khaliq --agents codex --name nabis-uc1 --no-connect
 ```
 
-The designated operator selects **File by Agent Relay** from Slack's mention
-picker and posts `@File by Agent Relay [UC1 SYNTHETIC] nabis-uc1` as a
-top-level message in **#watchdog-test** (`C0B9Z4CLG1J`). Cloud filters the
-channel, the mention and the command. UC1 checks the exact message text
-and the sender in the mounted Slack record before starting any agents
-or replies. Cloud posts the `f.human` question in the trigger thread.
+In **#watchdog-test** (`C0B9Z4CLG1J`), select **File** from Slack's mention
+picker, then append ` [UC1 SYNTHETIC] nabis-uc1` immediately after the
+mention. Send `@File [UC1 SYNTHETIC] nabis-uc1` as a new top-level message.
+Cloud filters the channel, the mention and the command. UC1 checks the exact
+message text and the sender in the mounted Slack record before starting any
+agents or replies. Cloud posts the `f.human` question in the trigger thread.
 The designated operator replies `yes` or `no` to resume. Inspect the linked
 run in the Cloud dashboard. Cloud may add its own acknowledgement and
 terminal receipt alongside the demo's role updates.
 
 The hosted test exercises the input and mounted-record checks and approval
-branches using local fixtures. A deployment and Slack rehearsal in the
-approved workspace are pending.
+branches using local fixtures.
 
 ## Local recording from a real Slack mention
 
