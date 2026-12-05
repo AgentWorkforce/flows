@@ -87,6 +87,7 @@ const hostedApprover = 'khaliq';
 const hostedSender = 'U0ADJH4P83T';
 const hostedMention = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
 const hostedMessagePath = /^\/slack\/channels\/C0B9Z4CLG1J(?:__watchdog-test)?\/messages\/(\d{10})[_.](\d{6})(?:\/meta\.json|\.json)$/u;
+const cloudRunIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
 
 function localRun(value: Record<string, unknown>): RunInput | undefined {
   const { mode, team, channel, thread, approver, request, triggerEvent } = value;
@@ -186,6 +187,14 @@ export default flow('nabis-uc1', { tools: { slack: true } }, async (f, value) =>
   const label = mock ? '[MOCK SLACK · SIMULATION]' : '[SIMULATION]';
   const reply = (role: string, text: string) =>
     f.slack.reply(run.channel, run.thread, `${label} ${run.request}\n${role}\n${text}`);
+  if (hosted) {
+    const runId = process.env.RELAYFLOW_V2_CLOUD_RUN_ID;
+    if (!runId || !cloudRunIdPattern.test(runId)) {
+      return f.done('step_failed', { detail: 'The hosted runner did not provide a Cloud run ID.' });
+    }
+    const runUrl = `https://agentrelay.com/cloud/dashboard/workflow/${runId}/runner`;
+    await reply('*UC1 started*', `<${runUrl}|Open this run in Flows Cloud>`);
+  }
   const summaryRole = ':clipboard: *Lead summary*';
   const blocked = async (done: string, reason: string, next: string) => {
     await reply(summaryRole, `*Done* ${done}\n*Next* ${next}\n*Blocked* ${reason}`);

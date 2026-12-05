@@ -10,6 +10,8 @@ import { getFlowDefinition } from '@relayflows/surface/runtime';
 import uc1, { routes } from './uc1.flow.ts';
 
 delete process.env.RELAYFLOWS_SLACK_MOCK;
+const cloudRunId = '00000000-0000-4000-8000-000000000001';
+process.env.RELAYFLOW_V2_CLOUD_RUN_ID = cloudRunId;
 
 const execCommand = promisify(exec);
 const text = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
@@ -41,7 +43,7 @@ async function rehearse(t, { input = trigger, message = record, approve = true, 
   await mkdir(dirname(recordPath), { recursive: true });
   const writeRecord = () => writeFile(recordPath, JSON.stringify(message));
   if (!mountDelay) await writeRecord();
-  const calls = { commands: [], replies: [], agents: [], gates: [], verdict: '' };
+  const calls = { commands: [], replies: [], agents: [], gates: [], verdict: '', repliesWhenPlannerStarts: 0 };
   await getFlowDefinition(uc1).body({
     async run(command) {
       calls.commands.push(command);
@@ -54,6 +56,7 @@ async function rehearse(t, { input = trigger, message = record, approve = true, 
     async agent(name, { cli }) {
       assert.equal(cli, 'codex');
       assert.ok(responses[name]);
+      if (name === 'planner') calls.repliesWhenPlannerStarts = calls.replies.length;
       calls.agents.push(name);
       return { completionReason: 'success', summary: JSON.stringify(responses[name]) };
     },
@@ -80,9 +83,13 @@ test('uses the native approver gate between the role replies and simulated shipm
   assert.deepEqual(calls.gates, [{
     question: 'Approve simulated shipment for UC1-1780000000000001? Reply yes or no in this thread.',
     recipient: { to: 'khaliq' },
-    repliesWhenParked: 4,
+    repliesWhenParked: 5,
   }]);
-  assert.equal(calls.replies.length, 5); // Cloud delivers the approval prompt.
+  assert.equal(calls.replies.length, 6); // Cloud also delivers the approval prompt.
+  assert.equal(calls.repliesWhenPlannerStarts, 1);
+  assert.ok(calls.replies[0].endsWith(
+    `*UC1 started*\n<https://agentrelay.com/cloud/dashboard/workflow/${cloudRunId}/runner|Open this run in Flows Cloud>`,
+  ));
   assert.match(calls.replies.at(-1), /\*Lead summary\*[\s\S]+\*Blocked\* None\./u);
   assert.match(calls.commands.at(-1), /simulate-ship/u);
 });

@@ -98,8 +98,9 @@ mention. Send `@Agent Relay [UC1 SYNTHETIC] nabis-uc1` as a new top-level messag
 Cloud filters the channel, the mention and the command. UC1 checks the exact
 message text and the sender in the mounted Slack record before starting any
 agents or replies. On a cold start, UC1 waits up to 60 seconds for the
-trigger's record to appear in the mirror. Cloud posts the `f.human` question
-in the trigger thread.
+trigger's record to appear in the mirror. The first threaded reply links to
+the live run in Flows Cloud, followed by the role updates. Cloud posts the
+`f.human` question in the same thread.
 The designated operator replies `yes` or `no` to resume. Inspect the linked
 run in the Cloud dashboard. Cloud may add its own acknowledgement and
 terminal receipt alongside the demo's role updates.
