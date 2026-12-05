@@ -10,8 +10,10 @@ import { getFlowDefinition } from '@relayflows/surface/runtime';
 import uc1, { routes } from './uc1.flow.ts';
 
 delete process.env.RELAYFLOWS_SLACK_MOCK;
-const cloudRunId = '00000000-0000-4000-8000-000000000001';
+const cloudRunId = 'cloud-run_test-1';
+const cloudBase = 'https://flows.example.test/cloud';
 process.env.RELAYFLOW_V2_CLOUD_RUN_ID = cloudRunId;
+process.env.FLOWS_CLOUD_URL = cloudBase + '/';
 
 const execCommand = promisify(exec);
 const text = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
@@ -50,8 +52,9 @@ async function rehearse(t, { input = trigger, message = record, approve = true, 
       const child = execCommand(command, {
         encoding: 'utf8', env: { PATH: process.env.PATH, RELAYFILE_MOUNT_PATH: fixture },
       });
-      if (mountDelay && calls.commands.length === 1) await delay(mountDelay).then(writeRecord);
-      return (await child).stdout;
+      const mount = mountDelay && calls.commands.length === 1 ? delay(mountDelay).then(writeRecord) : undefined;
+      const [result] = await Promise.all([child, mount]);
+      return result.stdout;
     },
     async agent(name, { cli }) {
       assert.equal(cli, 'codex');
@@ -88,7 +91,7 @@ test('uses the native approver gate between the role replies and simulated shipm
   assert.equal(calls.replies.length, 6); // Cloud also delivers the approval prompt.
   assert.equal(calls.repliesWhenPlannerStarts, 1);
   assert.ok(calls.replies[0].endsWith(
-    `*UC1 started*\n<https://agentrelay.com/cloud/dashboard/workflow/${cloudRunId}/runner|Open this run in Flows Cloud>`,
+    `*UC1 started*\n<${cloudBase}/dashboard/workflow/${cloudRunId}/runner|Open this run in Flows Cloud>`,
   ));
   assert.match(calls.replies.at(-1), /\*Lead summary\*[\s\S]+\*Blocked\* None\./u);
   assert.match(calls.commands.at(-1), /simulate-ship/u);

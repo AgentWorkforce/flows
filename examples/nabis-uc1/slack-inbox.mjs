@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { link, mkdir, open, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, open, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { EVENT_ID } from './contracts.ts';
@@ -30,14 +30,16 @@ export async function createInbox(directory, deliver, { retryMs = 2000 } = {}) {
 
   async function persist(path, callback) {
     const temporary = join(directory, `.${randomUUID()}.tmp`);
-    await writeFile(temporary, JSON.stringify(callback), { flag: 'wx', mode: 0o600, flush: true });
     try {
-      await link(temporary, path);
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      callback = JSON.parse(await readFile(path, 'utf8'));
+      await writeFile(temporary, JSON.stringify(callback), { flag: 'wx', mode: 0o600, flush: true });
+      try {
+        await link(temporary, path);
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        callback = JSON.parse(await readFile(path, 'utf8'));
+      }
     } finally {
-      await unlink(temporary);
+      await rm(temporary, { force: true });
     }
     const directoryHandle = await open(directory, 'r');
     try { await directoryHandle.sync(); }

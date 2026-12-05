@@ -87,7 +87,7 @@ const hostedApprover = 'khaliq';
 const hostedSender = 'U0ADJH4P83T';
 const hostedMention = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
 const hostedMessagePath = /^\/slack\/channels\/C0B9Z4CLG1J(?:__watchdog-test)?\/messages\/(\d{10})[_.](\d{6})(?:\/meta\.json|\.json)$/u;
-const cloudRunIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
+const cloudRunIdPattern = /^[A-Za-z0-9_-]{1,128}$/u;
 
 function localRun(value: Record<string, unknown>): RunInput | undefined {
   const { mode, team, channel, thread, approver, request, triggerEvent } = value;
@@ -192,7 +192,12 @@ export default flow('nabis-uc1', { tools: { slack: true } }, async (f, value) =>
     if (!runId || !cloudRunIdPattern.test(runId)) {
       return f.done('step_failed', { detail: 'The hosted runner did not provide a Cloud run ID.' });
     }
-    const runUrl = `https://agentrelay.com/cloud/dashboard/workflow/${runId}/runner`;
+    const base = process.env.FLOWS_CLOUD_URL?.trim() || 'https://agentrelay.com/cloud';
+    const url = URL.parse(base);
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      return f.done('step_failed', { detail: 'The hosted runner did not provide a valid Flows Cloud URL.' });
+    }
+    const runUrl = `${url.href.replace(/\/+$/u, '')}/dashboard/workflow/${runId}/runner`;
     await reply('*UC1 started*', `<${runUrl}|Open this run in Flows Cloud>`);
   }
   const summaryRole = ':clipboard: *Lead summary*';

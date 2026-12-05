@@ -34,7 +34,13 @@ async function openConnection(token, signal) {
     return;
   }
   if (!response.ok) throw new Error(`Slack refused apps.connections.open (HTTP ${response.status}).`);
-  const data = await response.json();
+  let data;
+  try { data = await response.json(); }
+  catch (error) {
+    if (signal.aborted) throw error;
+    console.error('UC1 could not read the Socket Mode response. Retrying.');
+    return;
+  }
   if (data?.ok === false && ['internal_error', 'service_unavailable', 'request_timeout'].includes(data.error)) {
     console.error('UC1 Socket Mode connection is temporarily unavailable. Retrying.');
     return;
