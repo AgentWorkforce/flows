@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { exec } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { getFlowDefinition } from '@relayflows/surface/runtime';
 import uc1, { routes } from './uc1.flow.ts';
 
 delete process.env.RELAYFLOWS_SLACK_MOCK;
 
-const text = '<@UBOTDEMO> [UC1 SYNTHETIC] nabis-uc1';
+const execCommand = promisify(exec);
+const text = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
 const channel = 'C0B9Z4CLG1J';
 const ts = '1780000000.000001';
 const path = '/slack/channels/C0B9Z4CLG1J__watchdog-test/messages/1780000000_000001/meta.json';
@@ -31,21 +34,22 @@ const responses = {
   'review-repair': { verdict: 'approve' },
 };
 
-async function rehearse(t, { input = trigger, message = record, approve = true } = {}) {
+async function rehearse(t, { input = trigger, message = record, approve = true, mountDelay = 0 } = {}) {
   const fixture = await mkdtemp(join(tmpdir(), 'uc1-hosted-fixture-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
   const recordPath = join(fixture, path);
   await mkdir(dirname(recordPath), { recursive: true });
-  await writeFile(recordPath, JSON.stringify(message));
+  const writeRecord = () => writeFile(recordPath, JSON.stringify(message));
+  if (!mountDelay) await writeRecord();
   const calls = { commands: [], replies: [], agents: [], gates: [], verdict: '' };
   await getFlowDefinition(uc1).body({
     async run(command) {
       calls.commands.push(command);
-      const child = spawnSync(command, {
-        shell: true, encoding: 'utf8', env: { PATH: process.env.PATH, RELAYFILE_MOUNT_PATH: fixture },
+      const child = execCommand(command, {
+        encoding: 'utf8', env: { PATH: process.env.PATH, RELAYFILE_MOUNT_PATH: fixture },
       });
-      assert.ifError(child.error);
-      return { ok: child.status === 0, stdout: child.stdout };
+      if (mountDelay && calls.commands.length === 1) await delay(mountDelay).then(writeRecord);
+      return (await child).stdout;
     },
     async agent(name, { cli }) {
       assert.equal(cli, 'codex');
@@ -90,6 +94,19 @@ test('records a decline without a simulated shipment', async t => {
   assert.match(calls.replies.at(-1), /designated approver declined/u);
 });
 
+test('waits for the exact canonical Slack record when the mirror starts late', async t => {
+  const alias = `/slack/channels/${channel}/messages/${ts}.json`;
+  const input = { ...trigger, event: { ...trigger.event, paths: [alias] } };
+  const calls = await rehearse(t, {
+    input,
+    mountDelay: 300,
+    message: { ...record, raw_event: { ...record, type: 'message' } },
+  });
+  assert.equal(calls.verdict, 'success');
+  assert.ok(calls.commands[0].includes(path));
+  assert.deepEqual(calls.agents, Object.keys(responses));
+});
+
 test('blocks other senders, bots, edits and thread replies before any agent or Slack step', async t => {
   for (const override of [
     { user: 'UOTHER123' }, { is_bot: true }, { edited_ts: '1780000000.000002' },
@@ -107,6 +124,7 @@ test('refuses another channel, non-exact commands, other approvers and unrelated
   for (const input of [
     { ...trigger, issue: { ...trigger.issue, channelId: 'COTHER123' } },
     { ...trigger, issue: { ...trigger.issue, body: text + ' extra' } },
+    { ...trigger, issue: { ...trigger.issue, body: text.replace('U0B2596R7EZ', 'UOTHER123') } },
     { ...trigger, issue: { ...trigger.issue, body: '[UC1 SYNTHETIC] nabis-uc1' } },
     { ...trigger, issue: { ...trigger.issue, mentioned: false } },
     { ...trigger, approver: 'other' },
