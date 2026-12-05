@@ -194,10 +194,13 @@ export default flow('nabis-uc1', { tools: { slack: true } }, async (f, value) =>
     }
     const base = process.env.FLOWS_CLOUD_URL?.trim() || 'https://agentrelay.com/cloud';
     const url = URL.parse(base);
-    if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-      return f.done('step_failed', { detail: 'The hosted runner did not provide a valid Flows Cloud URL.' });
+    // Match the SDK's Cloud base URL rules in this self-contained hosted flow.
+    if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash
+      || !/^\/[A-Za-z0-9/_-]*$/u.test(url.pathname)) {
+      return f.done('step_failed', { detail: 'FLOWS_CLOUD_URL must be an HTTPS Cloud base URL with a plain path.' });
     }
-    const runUrl = `${url.href.replace(/\/+$/u, '')}/dashboard/workflow/${runId}/runner`;
+    const prefix = url.pathname.replace(/\/+$/u, '');
+    const runUrl = `${url.origin}${prefix}/dashboard/workflow/${runId}/runner`;
     await reply('*UC1 started*', `<${runUrl}|Open this run in Flows Cloud>`);
   }
   const summaryRole = ':clipboard: *Lead summary*';

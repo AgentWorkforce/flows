@@ -104,6 +104,26 @@ test('records a decline without a simulated shipment', async t => {
   assert.match(calls.replies.at(-1), /designated approver declined/u);
 });
 
+test('drops empty query and fragment separators from the Cloud run link', async t => {
+  t.after(() => { process.env.FLOWS_CLOUD_URL = cloudBase + '/'; });
+  for (const separator of ['?', '#']) {
+    process.env.FLOWS_CLOUD_URL = `${cloudBase}/${separator}`;
+    const calls = await rehearse(t);
+    assert.equal(calls.verdict, 'success');
+    assert.ok(calls.replies[0].includes(`<${cloudBase}/dashboard/workflow/${cloudRunId}/runner|`));
+  }
+});
+
+test('refuses Cloud bases the SDK rejects before it posts a link or runs an agent', async t => {
+  t.after(() => { process.env.FLOWS_CLOUD_URL = cloudBase + '/'; });
+  for (const base of ['http://flows.example.test/cloud', `${cloudBase}?foo=1`, `${cloudBase}#notes`, `${cloudBase}/%7C`]) {
+    process.env.FLOWS_CLOUD_URL = base;
+    const calls = await rehearse(t);
+    assert.equal(calls.verdict, 'step_failed', base);
+    assert.deepEqual([...calls.replies, ...calls.agents], []);
+  }
+});
+
 test('waits for the exact canonical Slack record when the mirror starts late', async t => {
   const alias = `/slack/channels/${channel}/messages/${ts}.json`;
   const input = { ...trigger, event: { ...trigger.event, paths: [alias] } };
