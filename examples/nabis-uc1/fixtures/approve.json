@@ -1,0 +1,13 @@
+{
+  "type": "event_callback",
+  "team_id": "TUC1DEMO",
+  "event_id": "EvMockApprove1",
+  "event": {
+    "type": "message",
+    "channel": "CUC1DEMO",
+    "user": "UAPPROVER1",
+    "thread_ts": "1780000000.000001",
+    "ts": "1780000001.000001",
+    "text": "approve UC1-3f9d57368e0adee4"
+  }
+}
