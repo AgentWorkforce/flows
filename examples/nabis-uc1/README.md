@@ -78,7 +78,9 @@ shows the failure without the helper replay fix and the pass with it restored.
 ## Hosted Slack recording
 
 This path uses the Cloud workspace's existing Slack connection. The hosted
-runner supplies the Relayfile mount for `f.slack.reply`. Connect the
+runner supplies the Relayfile mount for `f.slack.reply`. The first-line
+`// @relayfile-slack-channel C0B9Z4CLG1J` directive tells Cloud to mount only
+the authenticated `#watchdog-test` channel, including when approval resumes. Connect the
 `AgentWorkforce/flows` repository and Codex/OpenAI account in the same Cloud
 workspace, and sign in to the Flows CLI. The Slack approver handle for this
 demo is `khaliq`.

@@ -1,3 +1,4 @@
+// @relayfile-slack-channel C0B9Z4CLG1J
 import { flow, type AgentResult, type Ctx } from '@relayflows/surface';
 
 export const TEAM_ID = /^T[A-Z0-9]{2,31}$/u;
@@ -167,7 +168,9 @@ function agent(f: Ctx, step: string, task: string) {
   return f.agent(step, { task: `${task}\n${jsonOnly}`, cli: 'codex', model: 'gpt-5.6-sol', timeout: '2m', transportRetries: 0 });
 }
 
-export default flow('nabis-uc1', { tools: { slack: true } }, async (f, value) => {
+export default flow('nabis-uc1', {
+  tools: { slack: true },
+}, async (f, value) => {
   const input = record(value);
   const local = localRun(input);
   const hosted = 'mode' in input ? undefined : hostedRun(input);
