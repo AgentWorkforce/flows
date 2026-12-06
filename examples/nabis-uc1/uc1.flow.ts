@@ -88,6 +88,8 @@ const hostedApprover = 'khaliq';
 const hostedSender = 'U0ADJH4P83T';
 const hostedMention = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
 const hostedMessagePath = /^\/slack\/channels\/C0B9Z4CLG1J(?:__watchdog-test)?\/messages\/(\d{10})[_.](\d{6})(?:\/meta\.json|\.json)$/u;
+const hostedThreadPath = /^\/slack\/channels\/C0B9Z4CLG1J(?:__watchdog-test)?\/threads\/(\d{10})[_.](\d{6})\/meta\.json$/u;
+const hostedRecord = (path: string) => hostedMessagePath.exec(path) ?? hostedThreadPath.exec(path);
 const cloudRunIdPattern = /^[A-Za-z0-9_-]{1,128}$/u;
 
 function localRun(value: Record<string, unknown>): RunInput | undefined {
@@ -103,17 +105,23 @@ function localRun(value: Record<string, unknown>): RunInput | undefined {
 function hostedRun(value: Record<string, unknown>) {
   const issue = record(value.issue);
   const event = record(value.event);
+  const eventType = typeof event.eventType === 'string' ? event.eventType.trim().toLowerCase().replace(/^slack\./u, '') : '';
   if (value.approver !== hostedApprover || issue.source !== 'slack' || issue.channelId !== hostedChannel
     || issue.mentioned !== true || issue.body !== hostedMention
-    || event.provider !== 'slack' || event.eventType !== 'message.created'
+    || event.provider !== 'slack' || (eventType !== 'message.created' && eventType !== 'app_mention')
     || typeof event.deliveryId !== 'string' || !event.deliveryId.trim() || !Array.isArray(event.paths)) return;
 
   const paths = [...new Set(event.paths)].filter((path): path is string =>
-    typeof path === 'string' && hostedMessagePath.test(path));
+    typeof path === 'string' && hostedRecord(path) !== null);
   if (paths.length !== 1) return;
-  const [, seconds, fraction] = hostedMessagePath.exec(paths[0]!)!;
-  const path = `/slack/channels/${hostedChannel}__watchdog-test/messages/${seconds}_${fraction}/meta.json`;
-  return { path, text: hostedMention, approver: hostedApprover, channel: hostedChannel, thread: `${seconds}.${fraction}`,
+  const [path, seconds, fraction] = hostedRecord(paths[0]!)!;
+  const recordPaths = [path];
+  if (hostedMessagePath.test(path)) {
+    // Legacy delivery aliases may point at a canonical message record in the mirror.
+    const canonical = `/slack/channels/${hostedChannel}__watchdog-test/messages/${seconds}_${fraction}/meta.json`;
+    if (canonical !== path) recordPaths.push(canonical);
+  }
+  return { recordPaths, text: hostedMention, approver: hostedApprover, channel: hostedChannel, thread: `${seconds}.${fraction}`,
     request: `UC1-${seconds}${fraction}` };
 }
 
@@ -123,7 +131,8 @@ function hostedRun(value: Record<string, unknown>) {
 const checkHostedSlackMessage = `
   const { readFileSync } = require('node:fs');
   const { setTimeout: delay } = require('node:timers/promises');
-  const [path, expectedJson] = process.argv.slice(1);
+  const [pathsJson, expectedJson] = process.argv.slice(1);
+  const paths = JSON.parse(pathsJson);
   const expected = JSON.parse(expectedJson);
   async function check() {
     const root = process.env.RELAYFILE_MOUNT_PATH;
@@ -132,10 +141,15 @@ const checkHostedSlackMessage = `
     const deadline = Date.now() + 60_000;
     let contents;
     while (contents === undefined) {
-      try {
-        contents = readFileSync(root + path, 'utf8');
-      } catch (error) {
-        if (error.code !== 'ENOENT') return 'Slack mount could not read the trigger record.';
+      for (const path of paths) {
+        try {
+          contents = readFileSync(root + path, 'utf8');
+          break;
+        } catch (error) {
+          if (error.code !== 'ENOENT') return 'Slack mount could not read the trigger record.';
+        }
+      }
+      if (contents === undefined) {
         if (Date.now() >= deadline) return 'Slack trigger record did not reach the mount within 60 seconds.';
         await delay(1_000);
       }
@@ -150,7 +164,7 @@ const checkHostedSlackMessage = `
         && (record.thread_ts == null || record.thread_ts === expected.ts);
       const raw = message.raw_event;
       const verified = matches(message) && humanRoot(message) && !message.has_files
-        && (!raw || (raw.type === 'message' && matches(raw) && humanRoot(raw) && !raw.files?.length));
+        && (!raw || ((raw.type === 'message' || raw.type === 'app_mention') && matches(raw) && humanRoot(raw) && !raw.files?.length));
       return verified ? 'verified' : 'The mounted Slack record did not confirm the synthetic trigger and designated sender.';
     } catch {
       return 'Slack trigger record was not valid JSON metadata.';
@@ -181,7 +195,7 @@ export default flow('nabis-uc1', {
   }
   if (hosted) {
     const expected = { channel: hosted.channel, ts: hosted.thread, user: hostedSender, text: hosted.text };
-    const result = await f.run(`node -e ${shellWord(checkHostedSlackMessage)} ${shellWord(hosted.path)} ${shellWord(JSON.stringify(expected))}`,
+    const result = await f.run(`node -e ${shellWord(checkHostedSlackMessage)} ${shellWord(JSON.stringify(hosted.recordPaths))} ${shellWord(JSON.stringify(expected))}`,
       { timeout: '75s' });
     const detail = result.trim();
     if (detail !== 'verified') return f.done('step_failed', { detail });

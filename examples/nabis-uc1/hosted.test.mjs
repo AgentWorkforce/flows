@@ -20,6 +20,7 @@ const text = '<@U0B2596R7EZ> [UC1 SYNTHETIC] nabis-uc1';
 const channel = 'C0B9Z4CLG1J';
 const ts = '1780000000.000001';
 const path = '/slack/channels/C0B9Z4CLG1J__watchdog-test/messages/1780000000_000001/meta.json';
+const parentPath = path.replace('/messages/', '/threads/');
 const trigger = {
   approver: 'khaliq',
   issue: { source: 'slack', body: text, channelId: channel, mentioned: true },
@@ -38,10 +39,10 @@ const responses = {
   'review-repair': { verdict: 'approve' },
 };
 
-async function rehearse(t, { input = trigger, message = record, approve = true, mountDelay = 0 } = {}) {
+async function rehearse(t, { input = trigger, message = record, approve = true, mountDelay = 0, mountedPath = path } = {}) {
   const fixture = await mkdtemp(join(tmpdir(), 'uc1-hosted-fixture-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
-  const recordPath = join(fixture, path);
+  const recordPath = join(fixture, mountedPath);
   await mkdir(dirname(recordPath), { recursive: true });
   const writeRecord = () => writeFile(recordPath, JSON.stringify(message));
   if (!mountDelay) await writeRecord();
@@ -104,6 +105,17 @@ test('records a decline without a simulated shipment', async t => {
   assert.match(calls.replies.at(-1), /designated approver declined/u);
 });
 
+test('verifies a top-level Slack mention from its mounted thread-parent record', async t => {
+  const parent = { ...record, thread_ts: ts };
+  const input = { ...trigger, event: { ...trigger.event, eventType: 'app_mention', paths: [parentPath, parentPath.replace('meta.json', 'replies/*')] } };
+  const calls = await rehearse(t, {
+    input, mountedPath: parentPath, message: { ...parent, raw_event: { ...parent, type: 'app_mention' } },
+  });
+  assert.equal(calls.verdict, 'success');
+  assert.equal(calls.replies.length, 6);
+  assert.equal(calls.repliesWhenPlannerStarts, 1);
+});
+
 test('drops empty query and fragment separators from the Cloud run link', async t => {
   t.after(() => { process.env.FLOWS_CLOUD_URL = cloudBase + '/'; });
   for (const separator of ['?', '#']) {
@@ -158,7 +170,7 @@ test('refuses another channel, non-exact commands, other approvers and unrelated
     { ...trigger, issue: { ...trigger.issue, body: '[UC1 SYNTHETIC] nabis-uc1' } },
     { ...trigger, issue: { ...trigger.issue, mentioned: false } },
     { ...trigger, approver: 'other' },
-    { ...trigger, event: { ...trigger.event, paths: [path.replace('/messages/', '/threads/')] } },
+    { ...trigger, event: { ...trigger.event, paths: [parentPath.replace('meta.json', 'replies/1780000001_000001/meta.json')] } },
     { ...trigger, event: { ...trigger.event, paths: [path, path.replace('000001', '000002')] } },
   ]) {
     const calls = await rehearse(t, { input });
