@@ -115,12 +115,10 @@ function hostedRun(value: Record<string, unknown>) {
     typeof path === 'string' && hostedRecord(path) !== null);
   if (paths.length !== 1) return;
   const [path, seconds, fraction] = hostedRecord(paths[0]!)!;
-  const recordPaths = [path];
-  if (hostedMessagePath.test(path)) {
-    // Legacy delivery aliases may point at a canonical message record in the mirror.
-    const canonical = `/slack/channels/${hostedChannel}__watchdog-test/messages/${seconds}_${fraction}/meta.json`;
-    if (canonical !== path) recordPaths.push(canonical);
-  }
+  // Delivery aliases can point at canonical message or thread records in the mirror.
+  const collection = hostedThreadPath.test(path) ? 'threads' : 'messages';
+  const canonical = `/slack/channels/${hostedChannel}__watchdog-test/${collection}/${seconds}_${fraction}/meta.json`;
+  const recordPaths = canonical === path ? [path] : [path, canonical];
   return { recordPaths, text: hostedMention, approver: hostedApprover, channel: hostedChannel, thread: `${seconds}.${fraction}`,
     request: `UC1-${seconds}${fraction}` };
 }

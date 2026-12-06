@@ -116,6 +116,18 @@ test('verifies a top-level Slack mention from its mounted thread-parent record',
   assert.equal(calls.repliesWhenPlannerStarts, 1);
 });
 
+test('finds the canonical thread-parent record when the event supplies only a channel alias', async t => {
+  const alias = `/slack/channels/${channel}/threads/${ts}/meta.json`;
+  const input = { ...trigger, event: { ...trigger.event, eventType: 'app_mention', paths: [alias] } };
+  const parent = { ...record, thread_ts: ts };
+  const calls = await rehearse(t, {
+    input, mountedPath: parentPath, message: { ...parent, raw_event: { ...parent, type: 'app_mention' } },
+  });
+  assert.equal(calls.verdict, 'success');
+  assert.ok(calls.commands[0].includes(parentPath));
+  assert.deepEqual(calls.agents, Object.keys(responses));
+});
+
 test('drops empty query and fragment separators from the Cloud run link', async t => {
   t.after(() => { process.env.FLOWS_CLOUD_URL = cloudBase + '/'; });
   for (const separator of ['?', '#']) {
