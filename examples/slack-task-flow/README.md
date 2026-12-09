@@ -20,13 +20,15 @@ From the reviewed checkout, deploy to the selected workspace:
 ```sh
 flows deploy examples/slack-task-flow/task.flow.ts \
   --repo AgentWorkforce/flows \
-  --on 'slack:channel=C0B9Z4CLG1J,mentioned=true,contains=[FLOW TASK]' \
+  --on 'slack:channel=C0B9Z4CLG1J,contains=<@U0B2596R7EZ> [FLOW TASK]' \
   --approver khaliq --agents codex --name slack-task-flow --no-connect --json
 flows deployments --json
 ```
 
 This uses Cloud's existing Slack connection for ingress, threaded writeback and
-approval. The source reads the trigger metadata by exact path. Cloud still
+approval. The `contains` filter matches the raw Slack bot mention and task
+prefix. For another workspace, substitute its bot user ID in both the filter
+and the source. The source reads the trigger metadata by exact path. Cloud still
 initializes its Slack mirror before executing the flow. If a run fails during
 bootstrap, capture the run ID and error from the hosted dashboard before retrying.
 
