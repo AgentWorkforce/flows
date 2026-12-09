@@ -32,6 +32,11 @@ and the source. The source reads the trigger metadata by exact path. Cloud still
 initializes its Slack mirror before executing the flow. If a run fails during
 bootstrap, capture the run ID and error from the hosted dashboard before retrying.
 
+Use this pilot with the designated tester and fictional rule tables. The flow
+turns the supported task syntax into typed subject, rule and draft data before
+passing it to Codex. The hosted Codex agent adapter does not provide per-step
+tool isolation. Keep this deployment available only to trusted operators.
+
 ## Run the pilot
 
 As the designated user, select **Agent Relay** from Slack's mention picker and
