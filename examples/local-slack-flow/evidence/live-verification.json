@@ -1,0 +1,16 @@
+{
+  "verifiedAt": "2026-12-10T19:26:48.881Z",
+  "requestId": "e37bd0d38d6129c1dd16304cd0154490",
+  "runId": "01M9GPNTTDXA1BFRERWSVWPM3S",
+  "completionReason": "success",
+  "cloudRunId": null,
+  "threadTs": "1796930294.882279",
+  "replyTs": "1796930779.135849",
+  "replyCount": 1,
+  "text": "Local proof e37bd0d38d6129c1dd16304cd0154490: 3 synthetic rows; total 42. Local agent completed.",
+  "scope": "Synthetic fixture only; query and Codex CLI ran on this Mac. Hosted Relayfile delivered Slack messages; Codex used its configured model service.",
+  "notes": [
+    "Initial published-CLI rehearsal mirrored synthetic data to Cloud because of its signed-in default. Final live run used isolated Cloud auth and has no cloudRunId.",
+    "Existing mount was stale. An independent v0.10.79 mount picked up the original Slack request. Do not treat this as an instant-delivery guarantee."
+  ]
+}

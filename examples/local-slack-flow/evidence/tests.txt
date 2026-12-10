@@ -1,0 +1,16 @@
+
+> test
+> node --test listen.test.mjs
+
+✔ accepts a canonical human message and keeps Slack text as data (1.6715ms)
+✔ accepts a Slack mention before the request prefix (0.087375ms)
+✔ rejects bots, replies, edits, wrong channels/users and old messages (0.082916ms)
+✔ duplicate and concurrent deliveries admit work once across restarts (9.1305ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.350334

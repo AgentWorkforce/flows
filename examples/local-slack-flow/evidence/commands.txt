@@ -1,0 +1,18 @@
+Executed from examples/local-slack-flow:
+  npm install --ignore-scripts --no-audit --no-fund
+  npm test
+  RELAYFILE_MOUNT_PATH=<local-proof-mount> ./node_modules/.bin/flows check data-request.flow.ts --json
+
+Live listener invoked the pinned flows binary with an argument array (shell=false):
+  flows run <example>/data-request.flow.ts --input <private-state>/<request-id>/input.json --local-agent --json --no-observer-link --data-dir <private-state>/<request-id>/journal
+Child Cloud isolation:
+  AGENT_RELAY_HOME=<private-state>/no-cloud-auth
+  FLOWS_CLOUD_MIRROR=0
+  FLOWS_CLOUD_TOKEN removed
+
+Live verification used the authenticated Cloud Slack proxy:
+  POST /api/v1/proxy/slack
+  {workspaceId: <test-workspace>, endpoint: /conversations.replies, method: GET,
+   params: {channel: <test-channel>, ts: <request-ts>, limit: 100}}
+Asserted HTTP 200, Slack ok=true, exactly one expected reply, correct thread_ts.
+Read the local run report; asserted ok=true, status=completed, no cloudRunId.

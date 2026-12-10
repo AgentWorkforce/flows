@@ -1,0 +1,1 @@
+{"name":"local-slack-flow-example","private":true,"type":"module","scripts":{"start":"node listen.mjs","test":"node --test listen.test.mjs"},"dependencies":{"@relayflows/surface":"3.0.0","relayflows":"3.0.0"}}
