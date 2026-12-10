@@ -27,3 +27,16 @@ test('duplicate and concurrent deliveries admit work once across restarts', asyn
   assert.equal(await claim(path, {}), false);
   assert.deepEqual(JSON.parse(await readFile(path)), { admitted: true });
 });
+test('retains requests posted during first-time pairing and setup recovery', async () => {
+ const { mkdir, writeFile } = await import('node:fs/promises');
+ const { main } = await import('./listen.mjs');
+ const root=await mkdtemp(join(tmpdir(),'local-slack-setup-'));
+ const mount=join(root,'mount'),state=join(root,'state');
+ await mkdir(join(mount,'slack/channels',config.channelSegment),{recursive:true}); await mkdir(state);
+ await writeFile(join(state,'listener.json'),JSON.stringify({since:Date.now(),channelSegment:config.channelSegment,allowedUsers:config.allowedUsers}));
+ const beforePairing=Date.now()-10000; const stop=new AbortController();stop.abort();
+ await main({RELAYFILE_MOUNT_PATH:mount,SLACK_CHANNEL_SEGMENT:config.channelSegment,SLACK_ALLOWED_USERS:config.allowedUsers.join(','),LOCAL_SLACK_STATE:state},{signal:stop.signal,since:beforePairing});
+ const saved=JSON.parse(await readFile(join(state,'listener.json'),'utf8'));
+ assert.equal(saved.since,beforePairing);
+ assert.ok(requestFromRecord({...message,ts:((beforePairing+2000)/1000).toFixed(6)}, {...config,since:saved.since}));
+});

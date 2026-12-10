@@ -1,16 +1,21 @@
 
 > test
-> node --test listen.test.mjs
+> node --test *.test.mjs
 
-✔ accepts a canonical human message and keeps Slack text as data (1.6715ms)
-✔ accepts a Slack mention before the request prefix (0.087375ms)
-✔ rejects bots, replies, edits, wrong channels/users and old messages (0.082916ms)
-✔ duplicate and concurrent deliveries admit work once across restarts (9.1305ms)
-ℹ tests 4
+✔ accepts a canonical human message and keeps Slack text as data (1.934625ms)
+✔ accepts a Slack mention before the request prefix (0.105458ms)
+✔ rejects bots, replies, edits, wrong channels/users and old messages (0.084041ms)
+✔ duplicate and concurrent deliveries admit work once across restarts (11.40425ms)
+{"event":"listener_ready","channelId":"C0123456789","prefix":"local-data-request:","pid":13175}
+✔ retains requests posted during first-time pairing and setup recovery (4.902583ms)
+✔ uses the authenticated active workspace and its file namespace (0.720417ms)
+✔ finds one matching human email; refuses ambiguity and bots (0.139667ms)
+✔ pairing needs a fresh exact one-time code from a human in the selected channel (0.163583ms)
+ℹ tests 8
 ℹ suites 0
-ℹ pass 4
+ℹ pass 8
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 80.350334
+ℹ duration_ms 93.1775

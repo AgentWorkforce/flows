@@ -1,1 +1,14 @@
-{"name":"local-slack-flow-example","private":true,"type":"module","scripts":{"start":"node listen.mjs","test":"node --test listen.test.mjs"},"dependencies":{"@relayflows/surface":"3.0.0","relayflows":"3.0.0"}}
+{
+  "name": "local-slack-flow-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@relayfile/sdk": "0.10.79",
+    "@relayflows/surface": "3.0.0",
+    "relayflows": "3.0.0"
+  }
+}

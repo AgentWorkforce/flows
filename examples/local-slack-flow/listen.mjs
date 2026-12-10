@@ -69,7 +69,8 @@ async function run(request, config) {
   } finally { await out.close(); await err.close(); }
 }
 
-export async function main(env = process.env) {
+export async function main(env = process.env, { signal, since = Date.now() } = {}) {
+  if (!Number.isSafeInteger(since) || since < 0 || since > Date.now()) throw new Error('Invalid listener start time');
   const mount = await realpath(env.RELAYFILE_MOUNT_PATH ?? './relayfile-mount');
   const channelSegment = env.SLACK_CHANNEL_SEGMENT;
   const channelId = channelSegment?.split('__')[0];
@@ -87,11 +88,18 @@ export async function main(env = process.env) {
   try { epoch = JSON.parse(await readFile(join(state, 'listener.json'), 'utf8')); }
   catch (e) {
     if (e.code !== 'ENOENT') throw e;
-    epoch = { since: Date.now(), channelSegment, allowedUsers };
+    if (!Number.isSafeInteger(since) || since < 0 || since > Date.now()) throw new Error('Invalid listener start time');
+    epoch = { since, channelSegment, allowedUsers };
     await writeFile(join(state, 'listener.json'), JSON.stringify(epoch), { flag: 'wx', mode: 0o600 });
   }
   if (epoch.channelSegment !== channelSegment || JSON.stringify(epoch.allowedUsers) !== JSON.stringify(allowedUsers)) {
     throw new Error('Use a new state directory when changing the channel or allowed users');
+  }
+  // A request posted during first-time pairing must remain eligible after
+  // setup finishes. Admission files still prevent repeating any started work.
+  if (epoch.since > since) {
+    epoch.since = since;
+    await writeFile(join(state, 'listener.json'), JSON.stringify(epoch), { mode: 0o600 });
   }
   const config = { mount, state, channelSegment, channelId, allowedUsers, since: epoch.since,
     prefix: env.SLACK_REQUEST_PREFIX ?? 'local-data-request:',
@@ -99,7 +107,7 @@ export async function main(env = process.env) {
   if (!config.prefix.trim()) throw new Error('Request prefix must not be empty');
   const root = await realpath(join(mount, 'slack', 'channels', channelSegment));
   console.log(JSON.stringify({ event: 'listener_ready', channelId, prefix: config.prefix, pid: process.pid }));
-  for (;;) {
+  while (!signal?.aborted) {
     for (const path of await candidates(root)) {
       let record;
       try { record = JSON.parse(await readFile(path, 'utf8')); }
@@ -107,7 +115,7 @@ export async function main(env = process.env) {
       const request = requestFromRecord(record, config);
       if (request) await run(request, config);
     }
-    await delay(1000);
+    await delay(1000, undefined, { signal });
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

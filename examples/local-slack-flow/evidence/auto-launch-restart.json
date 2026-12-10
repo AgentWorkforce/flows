@@ -1,0 +1,8 @@
+{
+  "verifiedAt": "2026-12-10T20:04:04.578Z",
+  "launcher": "npm start -- --channel watchdog-test",
+  "readyCount": 2,
+  "admittedRuns": 1,
+  "slackReplyCount": 1,
+  "result": "pass"
+}

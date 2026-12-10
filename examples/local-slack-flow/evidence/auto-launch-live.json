@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-12-10T20:02:21.602Z",
+  "launcher": "npm start -- --channel watchdog-test",
+  "workspace": "Automatically resolved from the authenticated Flows CLI",
+  "mount": "Automatically started with channel-scoped session",
+  "requestId": "c08c3aeb48eff64dc621d9a64b58dc8c",
+  "runId": "01M9GRP5EYSB4Z36V716EG83WH",
+  "status": "completed",
+  "completionReason": "success",
+  "cloudRunId": null,
+  "replyCount": 1,
+  "threadTs": "1796932600.777579",
+  "replyTs": "1796932881.318439",
+  "text": "Local proof c08c3aeb48eff64dc621d9a64b58dc8c: 3 synthetic rows; total 42. Local agent completed.",
+  "command": {
+    "executable": "<example>/node_modules/.bin/flows",
+    "args": [
+      "run",
+      "<home>/Projects/AgentWorkforce/flows-worktrees/local-slack-flow/examples/local-slack-flow/data-request.flow.ts",
+      "--input",
+      "<home>/.local/share/local-slack-flow/c890ef8bfa942881/listener/c08c3aeb48eff64dc621d9a64b58dc8c/input.json",
+      "--local-agent",
+      "--json",
+      "--no-observer-link",
+      "--data-dir",
+      "<home>/.local/share/local-slack-flow/c890ef8bfa942881/listener/c08c3aeb48eff64dc621d9a64b58dc8c/journal"
+    ]
+  },
+  "setupRecovery": "Preserved pending first-run challenge through launcher update; requests after the authorized pairing remain eligible."
+}
