@@ -15,13 +15,13 @@
 //
 //   flows run examples/zendesk-reschedule-outreach/zendesk-reschedule-outreach.flow.ts \
 //     --input '{"csvPath":"orders.csv","approver":"cx-lead"}'
-//   flows answer <run> human-1 yes      # the supervisor approves
+//   flows answer <run> <wait> yes       # <wait> is the approval id `flows run` prints
 //   flows resume <run>
 //
 // Needs a relayfile mount with Zendesk connected (RELAYFILE_MOUNT_PATH), or
 // RELAYFLOWS_ZENDESK_MOCK=1 to rehearse without sending. See README.md.
 
-import { flow } from "@relayflows/surface";
+import { flow, type Ctx } from "@relayflows/surface";
 
 export interface Order {
   order_number: string;
@@ -87,19 +87,37 @@ const DEFAULT_TEMPLATES: Record<Audience, Template> = {
 
 const EMAIL = /^[^\s@,<>"]+@[^\s@,<>"]+\.[^\s@,<>"]+$/;
 const TAG = /^[a-z0-9_-]{1,60}$/;
-const RESULTS_PATH = /^[A-Za-z0-9_./-]{1,200}\.csv$/;
+// Relative, no `..` segment, ends in .csv.
+const RESULTS_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9_./-]{1,200}\.csv$/;
 const MAX_MESSAGES = 500;
+// f.run keeps only the last 64 KiB of stdout, and Linux caps one argv string at
+// 128 KiB. Files move in 32 KiB chunks (about 44 KiB once base64-encoded), so
+// neither limit is reached however large the sheet or the results file is.
+const CHUNK_BYTES = 32 * 1024;
+const MAX_SHEET_BYTES = 8 * 1024 * 1024;
 
 export default flow<OutreachInput>(
   "zendesk-reschedule-outreach",
   async (f, input) => {
     const resultsPath = input.resultsPath ?? "zendesk-outreach-results.csv";
     if (!input.approver || (input.tag !== undefined && !TAG.test(input.tag)) || !RESULTS_PATH.test(resultsPath)) {
-      await f.run("echo 'Stopped: approver is required; tag must be lowercase [a-z0-9_-]; resultsPath must be a relative .csv path.' >&2");
+      await f.run("echo 'Stopped: approver is required; tag must be lowercase [a-z0-9_-]; resultsPath must be a relative .csv path without ..' >&2");
+      return f.done("needs_human");
+    }
+    if (input.csvPath && (await f.run(samePathCommand(input.csvPath, resultsPath))).trim() !== "different") {
+      await f.run("echo 'Stopped: resultsPath is the order sheet itself; choose another resultsPath.' >&2");
       return f.done("needs_human");
     }
 
-    const orders = input.orders ?? (input.csvPath ? parseCsv(await f.run(readFileCommand(input.csvPath))) : []);
+    let orders = input.orders ?? [];
+    if (!input.orders && input.csvPath) {
+      const sheet = await readSheet(f, input.csvPath);
+      if (sheet === null) {
+        await f.run(`echo 'Stopped: the order sheet is larger than ${MAX_SHEET_BYTES} bytes or changed while it was read.' >&2`);
+        return f.done("needs_human");
+      }
+      orders = parseCsv(sheet);
+    }
     if (orders.length === 0) {
       await f.run("echo 'Stopped: no orders. Pass csvPath or orders.' >&2");
       return f.done("needs_human");
@@ -112,7 +130,7 @@ export default flow<OutreachInput>(
       return f.done("needs_human");
     }
     if (messages.length === 0) {
-      await f.run(writeFileCommand(resultsPath, resultsCsv(skipped, [])));
+      await writeResults(f, resultsPath, resultsCsv(skipped, []));
       return f.done("needs_human");
     }
 
@@ -132,7 +150,7 @@ export default flow<OutreachInput>(
       sent.push({ message, ticket: String(receipt.created ?? receipt.id ?? receipt.externalId ?? result.path), url: String(receipt.url ?? "") });
     }
 
-    await f.run(writeFileCommand(resultsPath, resultsCsv(skipped, sent)));
+    await writeResults(f, resultsPath, resultsCsv(skipped, sent));
     f.done("success");
   },
 );
@@ -153,7 +171,9 @@ function plan(orders: Order[], templates: Record<Audience, Template>) {
         skipped.push({ order_number: order.order_number, audience, company, reason });
         continue;
       }
-      const key = `${audience}:${email}`;
+      // One message per contact per company, so every message names the
+      // company its orders belong to.
+      const key = `${audience}:${email}:${company.toLowerCase()}`;
       const group = groups.get(key) ?? { audience, company, name, email, orders: [] };
       group.orders.push(order);
       groups.set(key, group);
@@ -199,21 +219,58 @@ function resultsCsv(skipped: Skipped[], sent: { message: Message; ticket: string
       message.orders.map((o) => [o.order_number, message.audience, message.company, message.email, "sent", ticket, url, ""])),
     ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "skipped", "", "", s.reason]),
   ];
-  const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const cell = (v: string) => {
+    // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
+    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
 }
 
 // Paths and content travel base64-encoded, so nothing from the sheet or the
 // input is ever interpreted by /bin/sh.
-function readFileCommand(path: string): string {
-  const arg = Buffer.from(path, "utf8").toString("base64");
-  return `node -e 'process.stdout.write(require("node:fs").readFileSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"),"utf8"))' ${arg}`;
+const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
+
+/** Read the sheet in chunks; `null` when it is too large or changed mid-read. */
+async function readSheet(f: Ctx, path: string): Promise<string | null> {
+  const parts: Buffer[] = [];
+  let received = 0;
+  let size = -1;
+  do {
+    const out = await f.run(readChunkCommand(path, received));
+    const chunk = JSON.parse(out.trim()) as { size: number; data: string };
+    if (size === -1) size = chunk.size;
+    if (chunk.size !== size || size > MAX_SHEET_BYTES) return null;
+    const bytes = Buffer.from(chunk.data, "base64");
+    if (bytes.length === 0 && received < size) return null;
+    parts.push(bytes);
+    received += bytes.length;
+  } while (received < size);
+  return received === size ? Buffer.concat(parts).toString("utf8") : null;
 }
 
-function writeFileCommand(path: string, content: string): string {
-  const p = Buffer.from(path, "utf8").toString("base64");
-  const c = Buffer.from(content, "utf8").toString("base64");
-  return `node -e 'const [p,c]=process.argv.slice(-2).map(x=>Buffer.from(x,"base64").toString("utf8"));require("node:fs").writeFileSync(p,c);console.log("wrote "+p)' ${p} ${c}`;
+function readChunkCommand(path: string, offset: number): string {
+  return `node -e 'const fs=require("node:fs");const [p,o,n]=process.argv.slice(-3);const fd=fs.openSync(Buffer.from(p,"base64").toString("utf8"),"r");const size=fs.fstatSync(fd).size;const b=Buffer.alloc(Math.max(0,Math.min(+n,size-+o)));fs.readSync(fd,b,0,b.length,+o);process.stdout.write(JSON.stringify({size,data:b.toString("base64")}))' ${b64(path)} ${offset} ${CHUNK_BYTES}`;
+}
+
+function samePathCommand(a: string, b: string): string {
+  return `node -e 'const fs=require("node:fs"),path=require("node:path");const r=(x)=>{const p=path.resolve(Buffer.from(x,"base64").toString("utf8"));try{return fs.realpathSync(p)}catch{return p}};const [a,b]=process.argv.slice(-2).map(r);process.stdout.write(a===b?"same":"different")' ${b64(a)} ${b64(b)}`;
+}
+
+/**
+ * Write the results in chunks to `<path>.partial` (creating its directory),
+ * then rename it into place, so a failed write never leaves a truncated file
+ * at `path`.
+ */
+async function writeResults(f: Ctx, path: string, content: string): Promise<void> {
+  const bytes = Buffer.from(content, "utf8");
+  const partial = `${path}.partial`;
+  for (let offset = 0; offset < bytes.length; offset += CHUNK_BYTES) {
+    const chunk = bytes.subarray(offset, offset + CHUNK_BYTES).toString("base64");
+    const flag = offset === 0 ? "w" : "a";
+    await f.run(`node -e 'const fs=require("node:fs"),path=require("node:path");const [p64,c,fl]=process.argv.slice(-3);const p=Buffer.from(p64,"base64").toString("utf8");if(fl==="w")fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,Buffer.from(c,"base64"),{flag:fl})' ${b64(partial)} ${chunk} ${flag}`);
+  }
+  await f.run(`node -e 'const [p,q]=process.argv.slice(-2).map(x=>Buffer.from(x,"base64").toString("utf8"));require("node:fs").renameSync(p,q);console.log("wrote "+q)' ${b64(partial)} ${b64(path)}`);
 }
 
 function parseCsv(text: string): Order[] {
