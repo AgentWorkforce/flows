@@ -231,46 +231,82 @@ function resultsCsv(skipped: Skipped[], sent: { message: Message; ticket: string
 // input is ever interpreted by /bin/sh.
 const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
-/** Read the sheet in chunks; `null` when it is too large or changed mid-read. */
-async function readSheet(f: Ctx, path: string): Promise<string | null> {
+/**
+ * Read the sheet in chunks; `null` when it is too large or changed mid-read.
+ *
+ * Every chunk reports the file's version (inode, size, mtime and ctime in
+ * nanoseconds). Chunks are accepted only while the version holds, and a final
+ * step re-checks it, so an edit or a same-size replacement between chunks, or
+ * between a crash and a resumed read, stops the run instead of mixing versions.
+ */
+export async function readSheet(f: Ctx, path: string): Promise<string | null> {
   const parts: Buffer[] = [];
   let received = 0;
   let size = -1;
+  let version = "";
   do {
-    const out = await f.run(readChunkCommand(path, received));
-    const chunk = JSON.parse(out.trim()) as { size: number; data: string };
-    if (size === -1) size = chunk.size;
-    if (chunk.size !== size || size > MAX_SHEET_BYTES) return null;
+    const chunk = JSON.parse((await f.run(readChunkCommand(path, received))).trim()) as {
+      size: number;
+      version: string;
+      data: string;
+    };
+    if (size === -1) ({ size, version } = chunk);
+    if (chunk.version !== version || chunk.size !== size || size > MAX_SHEET_BYTES) return null;
     const bytes = Buffer.from(chunk.data, "base64");
     if (bytes.length === 0 && received < size) return null;
     parts.push(bytes);
     received += bytes.length;
   } while (received < size);
-  return received === size ? Buffer.concat(parts).toString("utf8") : null;
+  if (received !== size) return null;
+  if ((await f.run(sheetVersionCommand(path))).trim() !== version) return null;
+  return Buffer.concat(parts).toString("utf8");
 }
 
-function readChunkCommand(path: string, offset: number): string {
-  return `node -e 'const fs=require("node:fs");const [p,o,n]=process.argv.slice(-3);const fd=fs.openSync(Buffer.from(p,"base64").toString("utf8"),"r");const size=fs.fstatSync(fd).size;const b=Buffer.alloc(Math.max(0,Math.min(+n,size-+o)));fs.readSync(fd,b,0,b.length,+o);process.stdout.write(JSON.stringify({size,data:b.toString("base64")}))' ${b64(path)} ${offset} ${CHUNK_BYTES}`;
+const STAT_VERSION =
+  'const st=fs.fstatSync(fd,{bigint:true});const version=[st.dev,st.ino,st.size,st.mtimeNs,st.ctimeNs].join(":");';
+
+export function readChunkCommand(path: string, offset: number): string {
+  return `node -e 'const fs=require("node:fs");const [p,o,n]=process.argv.slice(-3);const fd=fs.openSync(Buffer.from(p,"base64").toString("utf8"),"r");${STAT_VERSION}const size=Number(st.size);const b=Buffer.alloc(Math.max(0,Math.min(+n,size-+o)));fs.readSync(fd,b,0,b.length,+o);process.stdout.write(JSON.stringify({size,version,data:b.toString("base64")}))' ${b64(path)} ${offset} ${CHUNK_BYTES}`;
 }
 
-function samePathCommand(a: string, b: string): string {
+export function sheetVersionCommand(path: string): string {
+  return `node -e 'const fs=require("node:fs");const fd=fs.openSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"),"r");${STAT_VERSION}process.stdout.write(version)' ${b64(path)}`;
+}
+
+export function samePathCommand(a: string, b: string): string {
   return `node -e 'const fs=require("node:fs"),path=require("node:path");const r=(x)=>{const p=path.resolve(Buffer.from(x,"base64").toString("utf8"));try{return fs.realpathSync(p)}catch{return p}};const [a,b]=process.argv.slice(-2).map(r);process.stdout.write(a===b?"same":"different")' ${b64(a)} ${b64(b)}`;
 }
 
 /**
- * Write the results in chunks to `<path>.partial` (creating its directory),
- * then rename it into place, so a failed write never leaves a truncated file
- * at `path`.
+ * Write the results to a run-private temporary file, then rename it into
+ * place, so a failed write never leaves a truncated file at `path`.
+ *
+ * - The temporary name is created exclusively by a journaled step, so a
+ *   resumed run reuses its own file and concurrent runs never share one.
+ * - Each chunk is written at its fixed byte offset, so re-running a chunk
+ *   step after a crash rewrites the same bytes instead of appending them again.
+ * - The final step truncates to the exact length and checks it before the
+ *   rename.
  */
-async function writeResults(f: Ctx, path: string, content: string): Promise<void> {
+export async function writeResults(f: Ctx, path: string, content: string): Promise<void> {
   const bytes = Buffer.from(content, "utf8");
-  const partial = `${path}.partial`;
+  const temp = (await f.run(createTempCommand(path))).trim();
   for (let offset = 0; offset < bytes.length; offset += CHUNK_BYTES) {
-    const chunk = bytes.subarray(offset, offset + CHUNK_BYTES).toString("base64");
-    const flag = offset === 0 ? "w" : "a";
-    await f.run(`node -e 'const fs=require("node:fs"),path=require("node:path");const [p64,c,fl]=process.argv.slice(-3);const p=Buffer.from(p64,"base64").toString("utf8");if(fl==="w")fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,Buffer.from(c,"base64"),{flag:fl})' ${b64(partial)} ${chunk} ${flag}`);
+    await f.run(writeChunkCommand(temp, offset, bytes.subarray(offset, offset + CHUNK_BYTES)));
   }
-  await f.run(`node -e 'const [p,q]=process.argv.slice(-2).map(x=>Buffer.from(x,"base64").toString("utf8"));require("node:fs").renameSync(p,q);console.log("wrote "+q)' ${b64(partial)} ${b64(path)}`);
+  await f.run(finishResultsCommand(temp, path, bytes.length));
+}
+
+export function createTempCommand(path: string): string {
+  return `node -e 'const fs=require("node:fs"),path=require("node:path"),{randomUUID}=require("node:crypto");const p=Buffer.from(process.argv.at(-1),"base64").toString("utf8");fs.mkdirSync(path.dirname(p),{recursive:true});const t=p+"."+randomUUID()+".partial";fs.closeSync(fs.openSync(t,"wx"));process.stdout.write(t)' ${b64(path)}`;
+}
+
+export function writeChunkCommand(temp: string, offset: number, chunk: Uint8Array): string {
+  return `node -e 'const fs=require("node:fs");const [p,o,c]=process.argv.slice(-3);const b=Buffer.from(c,"base64");const fd=fs.openSync(Buffer.from(p,"base64").toString("utf8"),"r+");fs.writeSync(fd,b,0,b.length,+o);fs.closeSync(fd)' ${b64(temp)} ${offset} ${Buffer.from(chunk).toString("base64")}`;
+}
+
+export function finishResultsCommand(temp: string, path: string, length: number): string {
+  return `node -e 'const fs=require("node:fs");const [t,q,n]=process.argv.slice(-3);const tp=Buffer.from(t,"base64").toString("utf8"),qp=Buffer.from(q,"base64").toString("utf8");if(fs.existsSync(tp)){fs.truncateSync(tp,+n);if(fs.statSync(tp).size!==+n)throw new Error("results size mismatch");fs.renameSync(tp,qp)}else if(!fs.existsSync(qp)||fs.statSync(qp).size!==+n){throw new Error("results temp file missing")}console.log("wrote "+qp)' ${b64(temp)} ${b64(path)} ${length}`;
 }
 
 function parseCsv(text: string): Order[] {

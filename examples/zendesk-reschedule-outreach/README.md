@@ -9,7 +9,7 @@ When deliveries are rescheduled, Ops hands CX a sheet of orders. This flow notif
 5. **On "yes"**: for each contact, `f.zendesk.tickets.write` creates a ticket addressed to the contact by email, with the message as a public first comment. Zendesk emails it, and replies come back into that ticket.
 6. **Write** a results CSV with one row per order notification: `sent` (with the ticket id and URL) or `skipped` (with the reason). Cells that start with `=`, `+`, `-` or `@` get a leading `'` so a spreadsheet never runs them as formulas.
 
-Sheets and results of any size work: both move in 32 KiB chunks, so `f.run`'s 64 KiB output tail and the per-argument size limit never truncate them. Sheets up to 8 MiB are accepted. The results are written to `<resultsPath>.partial` and then renamed into place.
+Sheets and results of any size work: both move in 32 KiB chunks, so `f.run`'s 64 KiB output tail and the per-argument size limit never truncate them. Sheets up to 8 MiB are accepted. If the sheet changes while it is being read, even to another file of the same size, the run stops before asking for approval; re-run it once the sheet is final. Each run writes its results to its own `<resultsPath>.<uuid>.partial` file, at fixed offsets so a retried step can't duplicate bytes, and then renames it into place.
 
 Each ticket write is a journaled effect, so resuming a run never sends a message twice. If a write fails, the run stops; fix the cause and `flows resume` continues with the messages that haven't been sent.
 
