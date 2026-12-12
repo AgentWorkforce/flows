@@ -2,11 +2,11 @@
 // deliveries through Zendesk, after a supervisor approves the batch.
 //
 // Ops moves the delivery dates and hands CX a sheet. This flow reads that sheet,
-// groups orders so each brand or retailer contact gets one message listing all
-// of their orders, fills the brand or retailer template, and asks the approver
-// once with the recipients, a sample of each template, and every order it cannot
-// notify. Only after a "yes" does it create one Zendesk ticket per contact,
-// addressed to that contact by email, with the message as a public first
+// groups orders so each brand or retailer contact gets one message per company,
+// listing all of that company's orders, fills the brand or retailer template,
+// and asks the approver once with the recipients, a sample of each template,
+// and every order it cannot notify. Only after a "yes" does it create one
+// Zendesk ticket per contact per company, addressed to that contact by email, with the message as a public first
 // comment. Zendesk emails it, and replies come back into the same ticket.
 //
 // No LLM is involved: the messages are templates over the sheet, so what the
