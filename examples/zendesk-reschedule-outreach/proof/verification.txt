@@ -44,3 +44,24 @@ Final existing-ticket pass, using one remote process that loaded the key once in
 $ ssh -o BatchMode=yes -o ConnectTimeout=8 kjg-lap /usr/bin/python3 /tmp/nabis_finish_existing.py
 exit 0
 The complete redacted JSON output is in final-existing.json. It records both original notification recipients, the one ticket-3 requester reply, two comments per ticket afterward, and an unchanged ticket list containing only test tickets 2 and 3.
+
+Synthetic whitespace and legacy receipt regressions (no Zendesk network calls):
+Working directory: AgentWorkforce/flows. A temporary node_modules symlink resolved the already installed local test dependencies; it was removed after the run.
+$ ln -s ../cli/node_modules node_modules
+$ node --experimental-strip-types examples/zendesk-reschedule-outreach/proof/synthetic-whitespace.mjs
+current_padding_preserved true cross_batch_duplicate_writes 0
+sheet_input_trimmed true
+legacy_padded_reused true legacy_cross_batch_duplicate_writes 0
+distinct_unpadded_order_new_writes 2
+exit 0
+$ rm node_modules
+
+Working directory: AgentWorkforce/flows-cookbook. The matching flow copy produced the same output:
+$ ln -s ../cli/node_modules node_modules
+$ node --experimental-strip-types zendesk-reschedule-outreach/proof/synthetic-whitespace.mjs
+current_padding_preserved true cross_batch_duplicate_writes 0
+sheet_input_trimmed true
+legacy_padded_reused true legacy_cross_batch_duplicate_writes 0
+distinct_unpadded_order_new_writes 2
+exit 0
+$ rm node_modules

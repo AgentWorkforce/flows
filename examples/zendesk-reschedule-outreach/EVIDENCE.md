@@ -47,3 +47,7 @@ The live run used `cli/live-proof.mjs`, which evaluates the authored flow body a
 - A pre-fingerprint results CSV with a confirmed `sent` row stopped with `needs_human`, zero approval prompts, and zero Zendesk writes: `Stopped: existing sent results lack fingerprints; reconcile their Zendesk tickets before reusing this resultsPath.`
 - The revised flow still reran the production results path with `success`, zero approval prompts, and zero Zendesk writes.
 - `npm run typecheck:examples --prefix packages/surface` passed.
+
+## Whitespace receipt regression
+
+CodeRabbit identified that the results reader trimmed saved inline order IDs. The shared flow now preserves result-cell values while leaving CSV sheet-input trimming intact. For a legacy fingerprint created before this fix, migration also accepts the older trimmed receipt representation when the rendered template includes `{{orders}}`; a distinct unpadded order still requires a new send. The checked-in [`proof/synthetic-whitespace.mjs`](proof/synthetic-whitespace.mjs) uses only mock Zendesk writes and temporary local files. Its literal commands and captured output are in [`proof/verification.txt`](proof/verification.txt): current padded receipt survived another batch and reran with zero writes; a legacy padded receipt did the same; sheet input still trimmed; a distinct unpadded order generated two new mock writes.

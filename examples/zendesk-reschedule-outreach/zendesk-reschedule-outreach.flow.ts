@@ -315,7 +315,12 @@ function reconcileLegacyReceipts(
       }
       const oldOrders = rows.map((row) => row[0]).sort();
       const newOrders = message.orders.map((order) => spreadsheetSafe(order.order_number)).sort();
-      if (JSON.stringify(oldOrders) !== JSON.stringify(newOrders)) continue;
+      // Older versions trimmed receipt cells while reading. Accept that
+      // representation only for a legacy fingerprint whose template includes
+      // {{orders}}; its rendered text still distinguishes padded identifiers.
+      const oldShape = JSON.stringify(oldOrders);
+      if (oldShape !== JSON.stringify(newOrders)
+        && oldShape !== JSON.stringify(newOrders.map((order) => order.trim()).sort())) continue;
       previous.set(message.fingerprint, receipt);
       migrated.add(JSON.stringify([legacy, receipt.ticket]));
       break;
@@ -333,7 +338,7 @@ async function readPreviousResults(f: Ctx, path: string): Promise<{
   if (exists !== "yes") return { receipts: new Map(), rows: [], needsReconciliation: false };
   const content = await readSheet(f, path, MAX_RESULTS_BYTES);
   if (content === null) throw new Error("Existing results CSV is too large or changed while reading; retry when it is stable");
-  const prior = parseCsv(content) as unknown as Record<string, string>[];
+  const prior = parseCsv(content, true) as unknown as Record<string, string>[];
   const receipts = new Map<string, { ticket: string; url: string }>();
   const rows: string[][] = [];
   let needsReconciliation = false;
@@ -433,7 +438,7 @@ export function finishResultsCommand(temp: string, path: string, length: number)
   return `node -e 'const fs=require("node:fs");const [t,q,n]=process.argv.slice(-3);const tp=Buffer.from(t,"base64").toString("utf8"),qp=Buffer.from(q,"base64").toString("utf8");if(fs.existsSync(tp)){fs.truncateSync(tp,+n);if(fs.statSync(tp).size!==+n)throw new Error("results size mismatch");fs.renameSync(tp,qp)}else if(!fs.existsSync(qp)||fs.statSync(qp).size!==+n){throw new Error("results temp file missing")}console.log("wrote "+qp)' ${b64(temp)} ${b64(path)} ${length}`;
 }
 
-function parseCsv(text: string): Order[] {
+function parseCsv(text: string, preserveCells = false): Order[] {
   const records: string[][] = [];
   let field = "";
   let record: string[] = [];
@@ -456,5 +461,5 @@ function parseCsv(text: string): Order[] {
   record.push(field);
   if (record.some((v) => v !== "")) records.push(record);
   const [header = [], ...body] = records;
-  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? "").trim()])) as unknown as Order);
+  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), preserveCells ? (r[i] ?? "") : (r[i] ?? "").trim()])) as unknown as Order);
 }
