@@ -39,3 +39,8 @@ $ printf '%s' '{"action":"comments","ticket_id":2}' | ssh -o BatchMode=yes -o Co
 {"ok":true,"status":200,"comments":[{"id":56759115312148,"author_id":56759115294996,"public":true,"created_at":"2026-12-16T19:58:08Z"},{"id":56759411360788,"author_id":56759115294996,"public":true,"created_at":"2026-12-16T20:03:20Z"}]}
 
 The create audit for ticket 2 contained Notification event 56759115313684 with recipient 56759115294996. Ticket 3 contained Notification event 56759151045140 with recipient 56759151025300 and a body template using {{ticket.latest_public_comment_html}}. These are sanitized excerpts of the read-only audit responses; Zendesk did not expose SMTP delivery status in those responses.
+
+Final existing-ticket pass, using one remote process that loaded the key once in memory:
+$ ssh -o BatchMode=yes -o ConnectTimeout=8 kjg-lap /usr/bin/python3 /tmp/nabis_finish_existing.py
+exit 0
+The complete redacted JSON output is in final-existing.json. It records both original notification recipients, the one ticket-3 requester reply, two comments per ticket afterward, and an unchanged ticket list containing only test tickets 2 and 3.
