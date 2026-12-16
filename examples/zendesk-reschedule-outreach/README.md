@@ -25,6 +25,7 @@ Each ticket write is a journaled effect, so resuming a run never sends a message
 | `templates` | no | `{ brand?: {subject, body}, retailer?: {subject, body} }` with `{{name}}`, `{{company}}`, `{{count}}` and `{{orders}}` placeholders. |
 | `resultsPath` | no | Default `zendesk-outreach-results.csv`. A relative `.csv` path with no `..` segment on persistent storage; missing directories are created. The run stops if it resolves to the order sheet itself. Reuse this path on reruns. |
 | `tag` | no | An extra Zendesk tag. Every ticket already gets `delivery-reschedule` and `reschedule-brand` or `reschedule-retailer`. |
+| `publicComment` | no | Defaults to `true`, which emails the requester through Zendesk. Set `false` to create an internal note instead. |
 
 ## Rehearse without sending
 

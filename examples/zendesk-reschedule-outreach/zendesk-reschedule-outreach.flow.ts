@@ -51,6 +51,8 @@ export interface OutreachInput {
   resultsPath?: string;
   /** Extra Zendesk tag added to every ticket. */
   tag?: string;
+  /** Set false to create internal notes instead of public replies. */
+  publicComment?: boolean;
 }
 
 type Audience = "brand" | "retailer";
@@ -126,7 +128,7 @@ export default flow<OutreachInput>(
     }
 
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
-    const { messages, skipped } = plan(orders, templates);
+    const { messages, skipped } = plan(orders, templates, input.publicComment !== false);
     const previous = await readPreviousResults(f, resultsPath);
     const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
@@ -138,7 +140,7 @@ export default flow<OutreachInput>(
       return f.done(messages.length ? "success" : "needs_human");
     }
 
-    const approved = await f.human(preview(orders.length, pending, skipped), { to: input.approver });
+    const approved = await f.human(preview(orders.length, pending, skipped, input.publicComment !== false), { to: input.approver });
     if (!approved) return f.done("declined");
 
     const tags = ["delivery-reschedule", ...(input.tag ? [input.tag] : [])];
@@ -149,7 +151,7 @@ export default flow<OutreachInput>(
         const result = await f.zendesk.tickets.write({}, {
           subject: message.subject,
           requester: { email: message.email, name: message.name },
-          comment: { body: message.body, public: true },
+          comment: { body: message.body, public: input.publicComment !== false },
           tags: [...tags, `reschedule-${message.audience}`],
         });
         const receipt = result.receipt ?? {};
@@ -168,7 +170,7 @@ export default flow<OutreachInput>(
   },
 );
 
-function plan(orders: Order[], templates: Record<Audience, Template>) {
+function plan(orders: Order[], templates: Record<Audience, Template>, publicComment: boolean) {
   const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint">>();
   const skipped: Skipped[] = [];
   for (const order of orders) {
@@ -201,20 +203,20 @@ function plan(orders: Order[], templates: Record<Audience, Template>) {
     const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
     const subject = fill(template.subject);
     const body = fill(template.body);
-    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body])).digest("hex");
+    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment])).digest("hex");
     return { ...group, subject, body, fingerprint };
   });
   return { messages, skipped };
 }
 
-function preview(orderCount: number, messages: Message[], skipped: Skipped[]): string {
+function preview(orderCount: number, messages: Message[], skipped: Skipped[], publicComment: boolean): string {
   const covered = new Set(messages.flatMap((m) => m.orders.map((o) => o.order_number))).size;
   const sample = (audience: Audience) => {
     const m = messages.find((x) => x.audience === audience);
     return m ? [`--- Sample ${audience} message ---`, `To: ${m.name} <${m.email}>`, `Subject: ${m.subject}`, "", m.body, ""] : [];
   };
   return [
-    `Send ${messages.length} Zendesk public replies covering ${covered} of ${orderCount} orders?`,
+    `Send ${messages.length} Zendesk ${publicComment ? "public replies" : "internal notes"} covering ${covered} of ${orderCount} orders?`,
     "",
     "Recipients:",
     ...messages.map((m) => `- ${m.audience} ${m.company}: ${m.name} <${m.email}> (orders ${m.orders.map((o) => o.order_number).join(", ")})`),
