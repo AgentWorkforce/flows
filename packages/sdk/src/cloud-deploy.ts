@@ -36,7 +36,7 @@ const PROVIDER_SETTINGS: Record<FlowTriggerProvider, readonly string[]> = {
   // `comments` opt a pull_request source out of its extra subscriptions.
   github: ['repository', 'labels', 'contains', 'events', 'reviews', 'checks', 'comments'],
   gitlab: ['project', 'labels', 'contains', 'events'],
-  slack: ['channel', 'contains'],
+  slack: ['channel', 'contains', 'mentioned'],
   // `events`: `issues` (default), `assigned` (issues assigned to the agent's
   // connected app user), or `all` — which Linear records wake the listener.
   linear: ['team', 'project', 'labels', 'contains', 'events'],
@@ -186,11 +186,11 @@ export function parseTriggerSource(value: string): FlowTriggerSource {
         settings[key] = events;
         continue;
       }
-      if (provider === 'github' && (key === 'reviews' || key === 'checks' || key === 'comments')) {
-        // Subscription opt-outs are boolean; Cloud refuses any other value.
+      if ((provider === 'github' && (key === 'reviews' || key === 'checks' || key === 'comments'))
+        || (provider === 'slack' && key === 'mentioned')) {
         const toggle = setting.toLowerCase();
         if (!['true', 'false'].includes(toggle)) {
-          throw new CloudFlowError('invalid_input', `github ${key} must be "true" or "false", got "${setting}".`);
+          throw new CloudFlowError('invalid_input', `${provider} ${key} must be "true" or "false", got "${setting}".`);
         }
         settings[key] = toggle;
         continue;

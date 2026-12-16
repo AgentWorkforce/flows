@@ -62,6 +62,10 @@ describe('trigger source and repository parsing', () => {
     ['github', { provider: 'github', settings: {} }],
     ['github:labels=agent,contains=urgent', { provider: 'github', settings: { labels: 'agent', contains: 'urgent' } }],
     ['slack:channel=#eng', { provider: 'slack', settings: { channel: '#eng' } }],
+    ['slack:channel=C0B9Z4CLG1J,mentioned=True,contains=[UC1 SYNTHETIC] nabis-uc1', {
+      provider: 'slack',
+      settings: { channel: 'C0B9Z4CLG1J', mentioned: 'true', contains: '[UC1 SYNTHETIC] nabis-uc1' },
+    }],
     ['linear:team=ENG', { provider: 'linear', settings: { team: 'ENG' } }],
     ['linear:team=Engineering,labels=agent,contains=urgent', { provider: 'linear', settings: { team: 'Engineering', labels: 'agent', contains: 'urgent' } }],
     ['linear:events=assigned', { provider: 'linear', settings: { events: 'assigned' } }],
@@ -77,7 +81,9 @@ describe('trigger source and repository parsing', () => {
     expect(parseTriggerSource(value)).toEqual(expected);
   });
 
-  it.each(['github:channel=x', 'github:labels=', 'github:labels=a,labels=b', 'slack:labels=x', 'github:events=releases', 'gitlab:events=pull_request', 'gitlab:repository=acme/web', 'github:reviews=maybe', 'linear:events=mentions', 'linear:events=pull_request'])
+  it.each(['github:channel=x', 'github:labels=', 'github:labels=a,labels=b', 'slack:labels=x', 'slack:mentioned=maybe',
+    'github:events=releases', 'gitlab:events=pull_request', 'gitlab:repository=acme/web', 'github:reviews=maybe',
+    'linear:events=mentions', 'linear:events=pull_request'])
   ('refuses %s', (value) => {
     expect(() => parseTriggerSource(value)).toThrow(expect.objectContaining({ code: 'invalid_input' }));
   });

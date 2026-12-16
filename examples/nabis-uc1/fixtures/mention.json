@@ -1,0 +1,12 @@
+{
+  "type": "event_callback",
+  "team_id": "TUC1DEMO",
+  "event_id": "EvMockMention1",
+  "event": {
+    "type": "app_mention",
+    "channel": "CUC1DEMO",
+    "user": "UFIXTURE1",
+    "ts": "1780000000.000001",
+    "text": "<@UBOTDEMO> nabis-uc1"
+  }
+}

@@ -1,0 +1,45 @@
+#!/bin/sh
+# This demo needs JSON results. Give every model turn a fresh, read-only process
+# with shell, delegated agents, apps, plugins, hooks and web search disabled.
+# The bridge puts this directory first on PATH for the pinned Codex role.
+shim_dir="${0%/*}"
+case "${PATH:-}" in
+  "$shim_dir")
+    printf '%s\n' 'UC1 requires a Codex executable on PATH outside the shim.' >&2
+    exit 127
+    ;;
+  "$shim_dir:"*)
+    PATH="${PATH#*:}"
+    export PATH
+    ;;
+esac
+
+refuse() {
+  printf '%s\n' 'UC1 accepts only fresh Codex turns and model probes.' >&2
+  exit 2
+}
+
+if [ "${1:-}" = 'exec' ]; then
+  shift
+  case "${1:-}" in
+    --skip-git-repo-check)
+      [ "${2:-}" = '--dangerously-bypass-approvals-and-sandbox' ] || refuse
+      shift 2
+      ;;
+    --ephemeral)
+      [ "${2:-}" = '--sandbox' ] && [ "${3:-}" = 'read-only' ] && [ "${4:-}" = '--skip-git-repo-check' ] || refuse
+      shift 4
+      ;;
+    *) refuse ;;
+  esac
+  for option do
+    case "$option" in
+      --) break ;;
+      --dangerously-bypass-approvals-and-sandbox|--sandbox|--sandbox=*|--full-auto) refuse ;;
+    esac
+  done
+  exec codex -a never exec --ignore-user-config --disable shell_tool --disable unified_exec \
+    --disable multi_agent --disable apps --disable plugins --disable hooks -c web_search=disabled \
+    --skip-git-repo-check --sandbox read-only --ephemeral "$@"
+fi
+exec codex "$@"
