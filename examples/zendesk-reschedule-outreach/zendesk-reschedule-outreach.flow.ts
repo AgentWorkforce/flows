@@ -139,6 +139,15 @@ export default flow<OutreachInput>(
       await f.run(`echo 'Stopped: ${messages.length} messages exceeds the ${MAX_MESSAGES} per-run limit; split the sheet.' >&2`);
       return f.done("needs_human");
     }
+    // Reserve enough space for every still-pending confirmation before the
+    // first send. Otherwise a checkpoint could outgrow the next run's reader.
+    const projected = resultsCsv(skipped, pending.map((message) => ({
+      message, ticket: "9".repeat(128), url: "u".repeat(512),
+    })), messages, previous, previousRows, migratedLegacy);
+    if (Buffer.byteLength(projected, "utf8") > MAX_RESULTS_BYTES) {
+      await f.run("echo 'Stopped: projected results exceed the 64 MiB receipt limit; split the batch.' >&2");
+      return f.done("needs_human");
+    }
     if (pending.length === 0) {
       await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous, previousRows, migratedLegacy));
       return f.done(messages.length ? "success" : "needs_human");
@@ -217,7 +226,9 @@ function plan(orders: Order[], templates: Record<Audience, Template>, publicComm
     const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment, orderIdentity])).digest("hex");
     const legacyFingerprints = [
       [group.audience, group.company, group.email, subject, body, publicComment],
-      [group.audience, group.company, group.email, subject, body],
+      // This older format predates the internal-note option and always meant
+      // a public comment. Never use it as proof of an internal note.
+      ...(publicComment ? [[group.audience, group.company, group.email, subject, body]] : []),
     ].map((parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex"));
     const legacySafe = template.subject.includes("{{orders}}") || template.body.includes("{{orders}}");
     return { ...group, subject, body, fingerprint, legacyFingerprints, legacySafe };
@@ -271,11 +282,15 @@ function resultsCsv(
       && (!current.has(row[8] ?? "") || row[5]?.startsWith("mock-") !== mock)),
   ];
   const cell = (v: string) => {
-    // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    const safe = spreadsheetSafe(v);
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
+}
+
+function spreadsheetSafe(value: string): string {
+  // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
 function reconcileLegacyReceipts(
@@ -289,14 +304,14 @@ function reconcileLegacyReceipts(
     for (const legacy of message.legacyFingerprints) {
       const receipt = previous.get(legacy);
       if (!receipt) continue;
-      const rows = previousRows.filter((row) => row[8] === legacy && row[1] === message.audience && row[2] === message.company
-        && row[3] === message.email && row[5] === receipt.ticket);
-      const oldOrders = rows.map((row) => row[0]).sort();
-      const newOrders = message.orders.map((order) => order.order_number).sort();
-      if (JSON.stringify(oldOrders) !== JSON.stringify(newOrders)) continue;
-      if (!message.legacySafe) {
+      const rows = previousRows.filter((row) => row[8] === legacy && row[1] === message.audience && row[2] === spreadsheetSafe(message.company)
+        && row[3] === spreadsheetSafe(message.email) && row[5] === spreadsheetSafe(receipt.ticket));
+      if (!message.legacySafe && rows.length) {
         throw new Error("Existing results use an ambiguous legacy fingerprint: template omitted {{orders}}. Reconcile the saved tickets before running again.");
       }
+      const oldOrders = rows.map((row) => row[0]).sort();
+      const newOrders = message.orders.map((order) => spreadsheetSafe(order.order_number)).sort();
+      if (JSON.stringify(oldOrders) !== JSON.stringify(newOrders)) continue;
       previous.set(message.fingerprint, receipt);
       migrated.add(JSON.stringify([legacy, receipt.ticket]));
       break;
