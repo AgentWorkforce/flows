@@ -22,6 +22,7 @@
 // RELAYFLOWS_ZENDESK_MOCK=1 to rehearse without sending. See README.md.
 
 import { flow, type Ctx } from "@relayflows/surface";
+import { createHash } from "node:crypto";
 
 export interface Order {
   order_number: string;
@@ -50,6 +51,8 @@ export interface OutreachInput {
   resultsPath?: string;
   /** Extra Zendesk tag added to every ticket. */
   tag?: string;
+  /** Set false to create internal notes instead of public replies. */
+  publicComment?: boolean;
 }
 
 type Audience = "brand" | "retailer";
@@ -62,6 +65,9 @@ interface Message {
   orders: Order[];
   subject: string;
   body: string;
+  fingerprint: string;
+  legacyFingerprints: string[];
+  legacySafe: boolean;
 }
 
 interface Skipped { order_number: string; audience: Audience; company: string; reason: string }
@@ -95,6 +101,7 @@ const MAX_MESSAGES = 500;
 // neither limit is reached however large the sheet or the results file is.
 const CHUNK_BYTES = 32 * 1024;
 const MAX_SHEET_BYTES = 8 * 1024 * 1024;
+const MAX_RESULTS_BYTES = 64 * 1024 * 1024;
 
 export default flow<OutreachInput>(
   "zendesk-reschedule-outreach",
@@ -111,7 +118,7 @@ export default flow<OutreachInput>(
 
     let orders = input.orders ?? [];
     if (!input.orders && input.csvPath) {
-      const sheet = await readSheet(f, input.csvPath);
+      const sheet = await readSheet(f, input.csvPath, MAX_SHEET_BYTES);
       if (sheet === null) {
         await f.run(`echo 'Stopped: the order sheet is larger than ${MAX_SHEET_BYTES} bytes or changed while it was read.' >&2`);
         return f.done("needs_human");
@@ -124,43 +131,71 @@ export default flow<OutreachInput>(
     }
 
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
-    const { messages, skipped } = plan(orders, templates);
+    const { messages, skipped } = plan(orders, templates, input.publicComment !== false);
+    const { receipts: previous, rows: previousRows, needsReconciliation } = await readPreviousResults(f, resultsPath);
+    if (needsReconciliation) {
+      await f.run("echo 'Stopped: existing sent results lack fingerprints; reconcile their Zendesk tickets before reusing this resultsPath.' >&2");
+      return f.done("needs_human");
+    }
+    const migratedLegacy = reconcileLegacyReceipts(messages, previous, previousRows);
+    const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
       await f.run(`echo 'Stopped: ${messages.length} messages exceeds the ${MAX_MESSAGES} per-run limit; split the sheet.' >&2`);
       return f.done("needs_human");
     }
-    if (messages.length === 0) {
-      await writeResults(f, resultsPath, resultsCsv(skipped, []));
+    // Reserve enough space for every still-pending confirmation before the
+    // first send. Otherwise a checkpoint could outgrow the next run's reader.
+    const projected = resultsCsv(skipped, pending.map((message) => ({
+      message, ticket: "9".repeat(128), url: "u".repeat(512),
+    })), messages, previous, previousRows, migratedLegacy);
+    if (Buffer.byteLength(projected, "utf8") > MAX_RESULTS_BYTES) {
+      await f.run("echo 'Stopped: projected results exceed the 64 MiB receipt limit; split the batch.' >&2");
       return f.done("needs_human");
     }
+    if (pending.length === 0) {
+      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous, previousRows, migratedLegacy));
+      return f.done(messages.length ? "success" : "needs_human");
+    }
 
-    const approved = await f.human(preview(orders.length, messages, skipped), { to: input.approver });
+    const approved = await f.human(preview(orders.length, pending, skipped, input.publicComment !== false), { to: input.approver });
     if (!approved) return f.done("declined");
 
     const tags = ["delivery-reschedule", ...(input.tag ? [input.tag] : [])];
     const sent: { message: Message; ticket: string; url: string }[] = [];
-    for (const message of messages) {
+    for (const message of pending) {
+      // A pending receipt parks the journaled effect. Let it propagate so a
+      // resume replays this exact step before writing a checkpoint.
       const result = await f.zendesk.tickets.write({}, {
         subject: message.subject,
         requester: { email: message.email, name: message.name },
-        comment: { body: message.body, public: true },
+        comment: { body: message.body, public: input.publicComment !== false },
         tags: [...tags, `reschedule-${message.audience}`],
       });
       const receipt = result.receipt ?? {};
-      sent.push({ message, ticket: String(receipt.created ?? receipt.id ?? receipt.externalId ?? result.path), url: String(receipt.url ?? "") });
+      const ticket = receipt.created ?? receipt.id ?? receipt.externalId;
+      if (!ticket) throw new Error("Zendesk did not return a ticket id");
+      sent.push({ message, ticket: String(ticket), url: String(receipt.url ?? "") });
+      // Checkpoint after each recipient, so a fresh run can reuse confirmed
+      // ticket ids even when another recipient fails later in the batch.
+      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, previousRows, migratedLegacy));
     }
 
-    await writeResults(f, resultsPath, resultsCsv(skipped, sent));
     f.done("success");
   },
 );
 
-function plan(orders: Order[], templates: Record<Audience, Template>) {
-  const groups = new Map<string, Omit<Message, "subject" | "body">>();
+function plan(orders: Order[], templates: Record<Audience, Template>, publicComment: boolean) {
+  const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint" | "legacyFingerprints" | "legacySafe">>();
   const skipped: Skipped[] = [];
   for (const order of orders) {
+    const missing = (["order_number", "brand", "retailer", "original_delivery_date", "new_delivery_date"] as const)
+      .filter((field) => !order[field]?.trim());
     for (const audience of ["brand", "retailer"] as const) {
       const company = order[audience]?.trim() ?? "";
+      if (missing.length) {
+        skipped.push({ order_number: order.order_number ?? "", audience, company, reason: `missing required field(s): ${missing.join(", ")}` });
+        continue;
+      }
       const email = (order[`${audience}_contact_email`] ?? "").trim().toLowerCase();
       const name = (order[`${audience}_contact_name`] ?? "").trim();
       const reason = !email ? `no ${audience} contact email on file`
@@ -186,19 +221,33 @@ function plan(orders: Order[], templates: Record<Audience, Template>) {
       .join("\n");
     const vars: Record<string, string> = { name: group.name, company: group.company, count: String(group.orders.length), orders: lines };
     const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
-    return { ...group, subject: fill(template.subject), body: fill(template.body) };
+    const subject = fill(template.subject);
+    const body = fill(template.body);
+    // Include source order identity even when a custom template omits the
+    // {{orders}} placeholder and renders identical text for different rows.
+    const orderIdentity = group.orders.map((o) => [o.order_number, o.brand, o.retailer, o.original_delivery_date, o.new_delivery_date])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment, orderIdentity])).digest("hex");
+    const legacyFingerprints = [
+      [group.audience, group.company, group.email, subject, body, publicComment],
+      // This older format predates the internal-note option and always meant
+      // a public comment. Never use it as proof of an internal note.
+      ...(publicComment ? [[group.audience, group.company, group.email, subject, body]] : []),
+    ].map((parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex"));
+    const legacySafe = template.subject.includes("{{orders}}") || template.body.includes("{{orders}}");
+    return { ...group, subject, body, fingerprint, legacyFingerprints, legacySafe };
   });
   return { messages, skipped };
 }
 
-function preview(orderCount: number, messages: Message[], skipped: Skipped[]): string {
+function preview(orderCount: number, messages: Message[], skipped: Skipped[], publicComment: boolean): string {
   const covered = new Set(messages.flatMap((m) => m.orders.map((o) => o.order_number))).size;
   const sample = (audience: Audience) => {
     const m = messages.find((x) => x.audience === audience);
     return m ? [`--- Sample ${audience} message ---`, `To: ${m.name} <${m.email}>`, `Subject: ${m.subject}`, "", m.body, ""] : [];
   };
   return [
-    `Send ${messages.length} Zendesk public replies covering ${covered} of ${orderCount} orders?`,
+    `Send ${messages.length} Zendesk ${publicComment ? "public replies" : "internal notes"} covering ${covered} of ${orderCount} orders?`,
     "",
     "Recipients:",
     ...messages.map((m) => `- ${m.audience} ${m.company}: ${m.name} <${m.email}> (orders ${m.orders.map((o) => o.order_number).join(", ")})`),
@@ -212,19 +261,98 @@ function preview(orderCount: number, messages: Message[], skipped: Skipped[]): s
   ].join("\n");
 }
 
-function resultsCsv(skipped: Skipped[], sent: { message: Message; ticket: string; url: string }[]): string {
+function resultsCsv(
+  skipped: Skipped[],
+  sent: { message: Message; ticket: string; url: string }[],
+  messages: Message[],
+  previous: Map<string, { ticket: string; url: string }>,
+  previousRows: string[][],
+  migratedLegacy: Set<string>,
+): string {
+  const current = new Set(messages.map((message) => message.fingerprint));
+  const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
   const rows = [
-    ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason"],
-    ...sent.flatMap(({ message, ticket, url }) =>
-      message.orders.map((o) => [o.order_number, message.audience, message.company, message.email, "sent", ticket, url, ""])),
-    ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "skipped", "", "", s.reason]),
+    ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason", "fingerprint"],
+    ...messages.flatMap((message) => {
+      const confirmed = sent.find((item) => item.message === message) ?? previous.get(message.fingerprint);
+      if (!confirmed) return [];
+      return message.orders.map((o) => [o.order_number, message.audience, message.company, message.email,
+        "sent", confirmed.ticket, confirmed.url, "", message.fingerprint]);
+    }),
+    ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "failed", "", "", s.reason, ""]),
+    // Keep confirmations from older batches so switching sheets and then
+    // returning to the first sheet cannot send those recipients again.
+    ...previousRows.filter((row) => !migratedLegacy.has(JSON.stringify([row[8], row[5]]))
+      && (!current.has(row[8] ?? "") || row[5]?.startsWith("mock-") !== mock)),
   ];
   const cell = (v: string) => {
-    // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    const safe = spreadsheetSafe(v);
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
+}
+
+function spreadsheetSafe(value: string): string {
+  // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
+function reconcileLegacyReceipts(
+  messages: Message[],
+  previous: Map<string, { ticket: string; url: string }>,
+  previousRows: string[][],
+): Set<string> {
+  const migrated = new Set<string>();
+  for (const message of messages) {
+    if (previous.has(message.fingerprint)) continue;
+    for (const legacy of message.legacyFingerprints) {
+      const receipt = previous.get(legacy);
+      if (!receipt) continue;
+      const rows = previousRows.filter((row) => row[8] === legacy && row[1] === message.audience && row[2] === spreadsheetSafe(message.company)
+        && row[3] === spreadsheetSafe(message.email) && row[5] === spreadsheetSafe(receipt.ticket));
+      if (!message.legacySafe && rows.length) {
+        throw new Error("Existing results use an ambiguous legacy fingerprint: template omitted {{orders}}. Reconcile the saved tickets before running again.");
+      }
+      const oldOrders = rows.map((row) => row[0]).sort();
+      const newOrders = message.orders.map((order) => spreadsheetSafe(order.order_number)).sort();
+      // Older versions trimmed receipt cells while reading. Accept that
+      // representation only for a legacy fingerprint whose template includes
+      // {{orders}}; its rendered text still distinguishes padded identifiers.
+      const oldShape = JSON.stringify(oldOrders);
+      if (oldShape !== JSON.stringify(newOrders)
+        && oldShape !== JSON.stringify(newOrders.map((order) => order.trim()).sort())) continue;
+      previous.set(message.fingerprint, receipt);
+      migrated.add(JSON.stringify([legacy, receipt.ticket]));
+      break;
+    }
+  }
+  return migrated;
+}
+
+async function readPreviousResults(f: Ctx, path: string): Promise<{
+  receipts: Map<string, { ticket: string; url: string }>;
+  rows: string[][];
+  needsReconciliation: boolean;
+}> {
+  const exists = (await f.run(`node -e 'const fs=require("node:fs");process.stdout.write(fs.existsSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"))?"yes":"no")' ${b64(path)}`)).trim();
+  if (exists !== "yes") return { receipts: new Map(), rows: [], needsReconciliation: false };
+  const content = await readSheet(f, path, MAX_RESULTS_BYTES);
+  if (content === null) throw new Error("Existing results CSV is too large or changed while reading; retry when it is stable");
+  const prior = parseCsv(content, true) as unknown as Record<string, string>[];
+  const receipts = new Map<string, { ticket: string; url: string }>();
+  const rows: string[][] = [];
+  let needsReconciliation = false;
+  const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
+  for (const row of prior) {
+    if (row.status === "sent" && row.ticket && !row.fingerprint) needsReconciliation = true;
+    if (row.status === "sent" && row.fingerprint && row.ticket) {
+      if (row.ticket.startsWith("mock-") === mock) {
+        receipts.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+      }
+      rows.push([row.order_number ?? "", row.audience ?? "", row.company ?? "", row.recipient ?? "", "sent", row.ticket, row.url ?? "", "", row.fingerprint]);
+    }
+  }
+  return { receipts, rows, needsReconciliation };
 }
 
 // Paths and content travel base64-encoded, so nothing from the sheet or the
@@ -239,7 +367,7 @@ const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
  * step re-checks it, so an edit or a same-size replacement between chunks, or
  * between a crash and a resumed read, stops the run instead of mixing versions.
  */
-export async function readSheet(f: Ctx, path: string): Promise<string | null> {
+export async function readSheet(f: Ctx, path: string, maxBytes = MAX_SHEET_BYTES): Promise<string | null> {
   const parts: Buffer[] = [];
   let received = 0;
   let size = -1;
@@ -251,7 +379,7 @@ export async function readSheet(f: Ctx, path: string): Promise<string | null> {
       data: string;
     };
     if (size === -1) ({ size, version } = chunk);
-    if (chunk.version !== version || chunk.size !== size || size > MAX_SHEET_BYTES) return null;
+    if (chunk.version !== version || chunk.size !== size || size > maxBytes) return null;
     const bytes = Buffer.from(chunk.data, "base64");
     if (bytes.length === 0 && received < size) return null;
     parts.push(bytes);
@@ -310,7 +438,7 @@ export function finishResultsCommand(temp: string, path: string, length: number)
   return `node -e 'const fs=require("node:fs");const [t,q,n]=process.argv.slice(-3);const tp=Buffer.from(t,"base64").toString("utf8"),qp=Buffer.from(q,"base64").toString("utf8");if(fs.existsSync(tp)){fs.truncateSync(tp,+n);if(fs.statSync(tp).size!==+n)throw new Error("results size mismatch");fs.renameSync(tp,qp)}else if(!fs.existsSync(qp)||fs.statSync(qp).size!==+n){throw new Error("results temp file missing")}console.log("wrote "+qp)' ${b64(temp)} ${b64(path)} ${length}`;
 }
 
-function parseCsv(text: string): Order[] {
+function parseCsv(text: string, preserveCells = false): Order[] {
   const records: string[][] = [];
   let field = "";
   let record: string[] = [];
@@ -333,5 +461,5 @@ function parseCsv(text: string): Order[] {
   record.push(field);
   if (record.some((v) => v !== "")) records.push(record);
   const [header = [], ...body] = records;
-  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? "").trim()])) as unknown as Order);
+  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), preserveCells ? (r[i] ?? "") : (r[i] ?? "").trim()])) as unknown as Order);
 }

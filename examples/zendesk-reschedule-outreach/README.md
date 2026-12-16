@@ -4,12 +4,14 @@ When deliveries are rescheduled, Ops hands CX a sheet of orders. This flow notif
 
 1. **Read** the sheet (`csvPath`, or `orders` inline).
 2. **Group** orders so each brand or retailer contact gets one message per company, listing all of that company's orders.
-3. **Fill** the brand or retailer template. There's no LLM in this flow: what the approver sees is exactly what gets sent.
+3. **Fill** the brand or retailer template. There's no LLM in this flow: what the approver sees is exactly what gets sent. Rows missing an order number, company, or delivery date are recorded as failed and never sent.
 4. **Ask** the approver once (`f.human`). The question shows the recipients, a sample of each template, and every order that can't be notified (e.g. no contact email).
-5. **On "yes"**: for each contact and company, `f.zendesk.tickets.write` creates a ticket addressed to the contact by email, with the message as a public first comment. Zendesk emails it, and replies come back into that ticket.
-6. **Write** a results CSV with one row per order notification: `sent` (with the ticket id and URL) or `skipped` (with the reason). Cells that start with `=`, `+`, `-` or `@` get a leading `'` so a spreadsheet never runs them as formulas.
+5. **On "yes"**: for each contact and company, `f.zendesk.tickets.write` creates a ticket addressed to the contact by email. The first comment is public by default, so Zendesk emails it and replies come back into that ticket. With `publicComment: false`, it is an internal note and no requester email is expected.
+6. **Write** a results CSV with one row per order notification: `sent` (with the ticket id and URL) or `failed` (with the reason). Cells that start with `=`, `+`, `-` or `@` get a leading `'` so a spreadsheet never runs them as formulas.
 
-Sheets and results of any size work: both move in 32 KiB chunks, so `f.run`'s 64 KiB output tail and the per-argument size limit never truncate them. Sheets up to 8 MiB are accepted. If the sheet changes while it is being read, even to another file of the same size, the run stops before asking for approval; re-run it once the sheet is final. Each run writes its results to its own `<resultsPath>.<uuid>.partial` file, at fixed offsets so a retried step can't duplicate bytes, and then renames it into place. If `resultsPath` is a symlink, the link itself is replaced by the results file; it is never followed.
+The results CSV also stores a SHA-256 fingerprint of each rendered recipient message and its source orders, and retains confirmed rows from earlier batches. A later run using the same `resultsPath` reuses confirmed ticket IDs and excludes those recipients from its approval request. Only changed or previously failed messages are eligible to send. Mock receipts are never counted as live sends, and rehearsals retain earlier live receipts. Older result fingerprints are migrated when the template includes `{{orders}}` and the saved order numbers match. A result file with sent rows but no fingerprint column, or an older custom template without `{{orders}}`, stops for manual ticket reconciliation rather than risking a duplicate or missed notice. Keep this file in persistent storage shared by runs; deleting it removes cross-run protection. Do not start two runs against the same results path at once. Crash/resume within one run is protected separately by the journal and Zendesk's ticket-create idempotency key.
+
+Sheets and results move in 32 KiB chunks, so `f.run`'s 64 KiB output tail and the per-argument size limit never truncate them. Sheets up to 8 MiB and cumulative results up to 64 MiB are accepted. The flow estimates the complete results size before approval and stops before sending if the next batch would exceed the receipt limit. If the sheet changes while it is being read, even to another file of the same size, the run stops before asking for approval; re-run it once the sheet is final. Each run writes its results to its own `<resultsPath>.<uuid>.partial` file, at fixed offsets so a retried step can't duplicate bytes, and then renames it into place. If `resultsPath` is a symlink, the initial receipt read follows its target, so those receipts can exclude recipients from approval; the final rename replaces the symlink itself with the results file. Use a regular file on persistent storage to keep receipt history unambiguous.
 
 Each ticket write is a journaled effect, so resuming a run never sends a message twice. If a write fails, the run stops; fix the cause and `flows resume` continues with the messages that haven't been sent.
 
@@ -21,8 +23,9 @@ Each ticket write is a journaled effect, so resuming a run never sends a message
 | `csvPath` | one of these | CSV with `order_number, brand, retailer, original_delivery_date, new_delivery_date, brand_contact_name, brand_contact_email, retailer_contact_name, retailer_contact_email`. See `orders.sample.csv`. |
 | `orders` | one of these | The same rows as JSON. |
 | `templates` | no | `{ brand?: {subject, body}, retailer?: {subject, body} }` with `{{name}}`, `{{company}}`, `{{count}}` and `{{orders}}` placeholders. |
-| `resultsPath` | no | Default `zendesk-outreach-results.csv`. A relative `.csv` path with no `..` segment; missing directories are created. The run stops if it resolves to the order sheet itself. |
+| `resultsPath` | no | Default `zendesk-outreach-results.csv`. A relative `.csv` path with no `..` segment on persistent storage; missing directories are created. The run stops if it resolves to the order sheet itself. Reuse this path on reruns. |
 | `tag` | no | An extra Zendesk tag. Every ticket already gets `delivery-reschedule` and `reschedule-brand` or `reschedule-retailer`. |
+| `publicComment` | no | Defaults to `true`, which emails the requester through Zendesk. Set `false` to create an internal note instead. |
 
 ## Rehearse without sending
 

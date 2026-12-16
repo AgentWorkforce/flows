@@ -1,0 +1,67 @@
+Captured commands and redacted output, 2026-12-16
+
+Working directory for typecheck: AgentWorkforce/flows
+$ npm run typecheck:examples --prefix packages/surface
+> @relayflows/surface@3.0.0 typecheck:examples
+> tsc -p ../../examples/tsconfig.json
+exit 0
+
+Working directory for the local proof harness: /Users/agentrelay/work/nabis-zendesk/cli
+$ node --experimental-strip-types live-proof.mjs preview
+mode preview verdict declined approval_count 1 write_count 0
+exit 0
+
+$ cmp prod-preview.sha256 prod-approval.sha256
+exit 0
+
+$ node --experimental-strip-types live-proof.mjs send
+created_ticket 2 requester_id 56759115294996 audit_id 56759115312020
+created_ticket 3 requester_id 56759151025300 audit_id 56759151043476
+mode send verdict success approval_count 1 write_count 2
+exit 0
+
+$ PROOF_RESULTS_PATH=legacy-results.csv node --experimental-strip-types live-proof.mjs preview
+Stopped: existing sent results lack fingerprints; reconcile their Zendesk tickets before reusing this resultsPath.
+mode preview verdict needs_human approval_count 0 write_count 0
+exit 0
+
+$ node --experimental-strip-types live-proof.mjs rerun
+mode rerun verdict success approval_count 0 write_count 0
+exit 0
+
+The local harness evaluates the authored flow body but is not the journaled Relayflows runtime. Its source and the test credential proxy are local to the operator machine; the credential value is never printed or checked in.
+
+Read-only production Zendesk checks through the Nango proxy, with output restricted to the synthetic tickets:
+$ printf '%s' '{"action":"list_test_tickets"}' | ssh -o BatchMode=yes -o ConnectTimeout=8 kjg-lap /usr/bin/python3 /tmp/nabis_nango_zendesk_proxy.py
+{"ok":true,"status":200,"count":3,"has_next_page":false,"tickets":[{"id":3,"subject":"Your delivery has been rescheduled: Demo Retailer","requester_id":56759151025300,"created_at":"2026-12-16T19:58:14Z"},{"id":2,"subject":"Delivery date change for 2 order(s): Demo Brand","requester_id":56759115294996,"created_at":"2026-12-16T19:58:08Z"}]}
+
+$ printf '%s' '{"action":"comments","ticket_id":2}' | ssh -o BatchMode=yes -o ConnectTimeout=8 kjg-lap /usr/bin/python3 /tmp/nabis_nango_zendesk_proxy.py
+{"ok":true,"status":200,"comments":[{"id":56759115312148,"author_id":56759115294996,"public":true,"created_at":"2026-12-16T19:58:08Z"},{"id":56759411360788,"author_id":56759115294996,"public":true,"created_at":"2026-12-16T20:03:20Z"}]}
+
+The create audit for ticket 2 contained Notification event 56759115313684 with recipient 56759115294996. Ticket 3 contained Notification event 56759151045140 with recipient 56759151025300 and a body template using {{ticket.latest_public_comment_html}}. These are sanitized excerpts of the read-only audit responses; Zendesk did not expose SMTP delivery status in those responses.
+
+Final existing-ticket pass, using one remote process that loaded the key once in memory:
+$ ssh -o BatchMode=yes -o ConnectTimeout=8 kjg-lap /usr/bin/python3 /tmp/nabis_finish_existing.py
+exit 0
+The complete redacted JSON output is in final-existing.json. It records both original notification recipients, the one ticket-3 requester reply, two comments per ticket afterward, and an unchanged ticket list containing only test tickets 2 and 3.
+
+Synthetic whitespace and legacy receipt regressions (no Zendesk network calls):
+Working directory: AgentWorkforce/flows. A temporary node_modules symlink resolved the already installed local test dependencies; it was removed after the run.
+$ ln -s ../cli/node_modules node_modules
+$ node --experimental-strip-types examples/zendesk-reschedule-outreach/proof/synthetic-whitespace.mjs
+current_padding_preserved true cross_batch_duplicate_writes 0
+sheet_input_trimmed true
+legacy_padded_reused true legacy_cross_batch_duplicate_writes 0
+distinct_unpadded_order_new_writes 2
+exit 0
+$ rm node_modules
+
+Working directory: AgentWorkforce/flows-cookbook. The matching flow copy produced the same output:
+$ ln -s ../cli/node_modules node_modules
+$ node --experimental-strip-types zendesk-reschedule-outreach/proof/synthetic-whitespace.mjs
+current_padding_preserved true cross_batch_duplicate_writes 0
+sheet_input_trimmed true
+legacy_padded_reused true legacy_cross_batch_duplicate_writes 0
+distinct_unpadded_order_new_writes 2
+exit 0
+$ rm node_modules
