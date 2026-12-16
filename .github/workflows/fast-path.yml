@@ -1,7 +1,6 @@
-# Fast path: run the PR checks and build every release tarball on Blacksmith
-# runners, outside the shared GitHub-hosted queue. Anyone with write access
-# (people or agents) may start it; nothing runs until Khaliq approves the
-# fast-path environment.
+# Fast path: run the PR checks and build every release tarball on GitHub-
+# hosted runners. Anyone with write access (people or agents) may start it;
+# nothing runs until Khaliq approves the fast-path environment.
 #
 # It publishes nothing. npm publishing uses trusted publishing (OIDC bound to
 # publish.yml), so the fast path builds and packs surface, sdk, the two runtime
@@ -32,7 +31,7 @@ jobs:
   gate:
     name: Approve and resolve ref
     environment: fast-path
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:
@@ -46,7 +45,7 @@ jobs:
   # cloud-runtime-artifact.yml
   linux-x64-artifact:
     needs: gate
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +155,7 @@ jobs:
   package-gates:
     name: Surface, schema and host-shim gates
     needs: gate
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -201,7 +200,7 @@ jobs:
   build:
     name: Build & pack (linux-x64)
     needs: gate
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -278,7 +277,7 @@ jobs:
   build-darwin-arm64:
     name: Build & pack darwin-arm64 runtime
     needs: gate
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -334,7 +333,7 @@ jobs:
   summary:
     name: Summary
     needs: [gate, linux-x64-artifact, package-gates, build, build-darwin-arm64]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - name: Summary
         env:
