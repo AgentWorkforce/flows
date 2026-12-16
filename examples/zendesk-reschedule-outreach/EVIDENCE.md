@@ -4,6 +4,8 @@ Date: 2026-12-16. All addresses in `orders.sample.csv` use `.example`; the local
 
 Source: `AgentWorkforce/flows` PR #723 and `AgentWorkforce/flows-cookbook` PR #1.
 
+Literal commands and captured, redacted output for the current verification pass are in [`proof/verification.txt`](proof/verification.txt). The earlier local regression notes below were exploratory checks whose original command output was not retained; they are context, not a reproducible verification gate.
+
 - `npm run typecheck:examples --prefix packages/surface` passed on flows head `d74fb3e6`.
 - Local Relayflows run `01M9ZCG7DHPHR5JCVQ4M19EXHJ` parked at `human-5`. The approval question listed four recipients, showed rendered brand and retailer samples, and identified order 1004's missing retailer email. Mock write file count before approval: zero.
 - After `flows answer ... yes` and `flows resume`, that run completed with four mock Zendesk ticket writes. The results CSV had one `failed` row with reason `no retailer contact email on file` and the grouped orders shared ticket IDs.
