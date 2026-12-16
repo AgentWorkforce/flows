@@ -132,7 +132,11 @@ export default flow<OutreachInput>(
 
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
     const { messages, skipped } = plan(orders, templates, input.publicComment !== false);
-    const { receipts: previous, rows: previousRows } = await readPreviousResults(f, resultsPath);
+    const { receipts: previous, rows: previousRows, needsReconciliation } = await readPreviousResults(f, resultsPath);
+    if (needsReconciliation) {
+      await f.run("echo 'Stopped: existing sent results lack fingerprints; reconcile their Zendesk tickets before reusing this resultsPath.' >&2");
+      return f.done("needs_human");
+    }
     const migratedLegacy = reconcileLegacyReceipts(messages, previous, previousRows);
     const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
@@ -323,16 +327,19 @@ function reconcileLegacyReceipts(
 async function readPreviousResults(f: Ctx, path: string): Promise<{
   receipts: Map<string, { ticket: string; url: string }>;
   rows: string[][];
+  needsReconciliation: boolean;
 }> {
   const exists = (await f.run(`node -e 'const fs=require("node:fs");process.stdout.write(fs.existsSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"))?"yes":"no")' ${b64(path)}`)).trim();
-  if (exists !== "yes") return { receipts: new Map(), rows: [] };
+  if (exists !== "yes") return { receipts: new Map(), rows: [], needsReconciliation: false };
   const content = await readSheet(f, path, MAX_RESULTS_BYTES);
   if (content === null) throw new Error("Existing results CSV is too large or changed while reading; retry when it is stable");
   const prior = parseCsv(content) as unknown as Record<string, string>[];
   const receipts = new Map<string, { ticket: string; url: string }>();
   const rows: string[][] = [];
+  let needsReconciliation = false;
   const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
   for (const row of prior) {
+    if (row.status === "sent" && row.ticket && !row.fingerprint) needsReconciliation = true;
     if (row.status === "sent" && row.fingerprint && row.ticket) {
       if (row.ticket.startsWith("mock-") === mock) {
         receipts.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
@@ -340,7 +347,7 @@ async function readPreviousResults(f: Ctx, path: string): Promise<{
       rows.push([row.order_number ?? "", row.audience ?? "", row.company ?? "", row.recipient ?? "", "sent", row.ticket, row.url ?? "", "", row.fingerprint]);
     }
   }
-  return { receipts, rows };
+  return { receipts, rows, needsReconciliation };
 }
 
 // Paths and content travel base64-encoded, so nothing from the sheet or the
