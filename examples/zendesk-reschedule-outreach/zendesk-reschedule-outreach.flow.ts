@@ -99,6 +99,7 @@ const MAX_MESSAGES = 500;
 // neither limit is reached however large the sheet or the results file is.
 const CHUNK_BYTES = 32 * 1024;
 const MAX_SHEET_BYTES = 8 * 1024 * 1024;
+const MAX_RESULTS_BYTES = 64 * 1024 * 1024;
 
 export default flow<OutreachInput>(
   "zendesk-reschedule-outreach",
@@ -115,7 +116,7 @@ export default flow<OutreachInput>(
 
     let orders = input.orders ?? [];
     if (!input.orders && input.csvPath) {
-      const sheet = await readSheet(f, input.csvPath);
+      const sheet = await readSheet(f, input.csvPath, MAX_SHEET_BYTES);
       if (sheet === null) {
         await f.run(`echo 'Stopped: the order sheet is larger than ${MAX_SHEET_BYTES} bytes or changed while it was read.' >&2`);
         return f.done("needs_human");
@@ -129,14 +130,14 @@ export default flow<OutreachInput>(
 
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
     const { messages, skipped } = plan(orders, templates, input.publicComment !== false);
-    const previous = await readPreviousResults(f, resultsPath);
+    const { receipts: previous, rows: previousRows } = await readPreviousResults(f, resultsPath);
     const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
       await f.run(`echo 'Stopped: ${messages.length} messages exceeds the ${MAX_MESSAGES} per-run limit; split the sheet.' >&2`);
       return f.done("needs_human");
     }
     if (pending.length === 0) {
-      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous));
+      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous, previousRows));
       return f.done(messages.length ? "success" : "needs_human");
     }
 
@@ -145,28 +146,25 @@ export default flow<OutreachInput>(
 
     const tags = ["delivery-reschedule", ...(input.tag ? [input.tag] : [])];
     const sent: { message: Message; ticket: string; url: string }[] = [];
-    const failed: { message: Message; reason: string }[] = [];
     for (const message of pending) {
-      try {
-        const result = await f.zendesk.tickets.write({}, {
-          subject: message.subject,
-          requester: { email: message.email, name: message.name },
-          comment: { body: message.body, public: input.publicComment !== false },
-          tags: [...tags, `reschedule-${message.audience}`],
-        });
-        const receipt = result.receipt ?? {};
-        const ticket = receipt.created ?? receipt.id ?? receipt.externalId;
-        if (!ticket) throw new Error("Zendesk did not return a ticket id");
-        sent.push({ message, ticket: String(ticket), url: String(receipt.url ?? "") });
-      } catch (error) {
-        failed.push({ message, reason: error instanceof Error ? error.message : String(error) });
-      }
+      // A pending receipt parks the journaled effect. Let it propagate so a
+      // resume replays this exact step before writing a checkpoint.
+      const result = await f.zendesk.tickets.write({}, {
+        subject: message.subject,
+        requester: { email: message.email, name: message.name },
+        comment: { body: message.body, public: input.publicComment !== false },
+        tags: [...tags, `reschedule-${message.audience}`],
+      });
+      const receipt = result.receipt ?? {};
+      const ticket = receipt.created ?? receipt.id ?? receipt.externalId;
+      if (!ticket) throw new Error("Zendesk did not return a ticket id");
+      sent.push({ message, ticket: String(ticket), url: String(receipt.url ?? "") });
       // Checkpoint after each recipient, so a fresh run can reuse confirmed
       // ticket ids even when another recipient fails later in the batch.
-      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, failed));
+      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, previousRows));
     }
 
-    f.done(failed.length ? "needs_human" : "success");
+    f.done("success");
   },
 );
 
@@ -235,18 +233,21 @@ function resultsCsv(
   sent: { message: Message; ticket: string; url: string }[],
   messages: Message[],
   previous: Map<string, { ticket: string; url: string }>,
-  failed: { message: Message; reason: string }[] = [],
+  previousRows: string[][],
 ): string {
+  const current = new Set(messages.map((message) => message.fingerprint));
   const rows = [
     ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason", "fingerprint"],
     ...messages.flatMap((message) => {
       const confirmed = sent.find((item) => item.message === message) ?? previous.get(message.fingerprint);
-      const failure = failed.find((item) => item.message === message);
-      if (!confirmed && !failure) return [];
+      if (!confirmed) return [];
       return message.orders.map((o) => [o.order_number, message.audience, message.company, message.email,
-        confirmed ? "sent" : "failed", confirmed?.ticket ?? "", confirmed?.url ?? "", failure?.reason ?? "", message.fingerprint]);
+        "sent", confirmed.ticket, confirmed.url, "", message.fingerprint]);
     }),
     ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "failed", "", "", s.reason, ""]),
+    // Keep confirmations from older batches so switching sheets and then
+    // returning to the first sheet cannot send those recipients again.
+    ...previousRows.filter((row) => !current.has(row[8] ?? "")),
   ];
   const cell = (v: string) => {
     // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
@@ -256,19 +257,25 @@ function resultsCsv(
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
 }
 
-async function readPreviousResults(f: Ctx, path: string): Promise<Map<string, { ticket: string; url: string }>> {
+async function readPreviousResults(f: Ctx, path: string): Promise<{
+  receipts: Map<string, { ticket: string; url: string }>;
+  rows: string[][];
+}> {
   const exists = (await f.run(`node -e 'const fs=require("node:fs");process.stdout.write(fs.existsSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"))?"yes":"no")' ${b64(path)}`)).trim();
-  if (exists !== "yes") return new Map();
-  const content = await readSheet(f, path);
-  if (content === null) throw new Error("Existing results CSV changed while reading; retry when it is stable");
+  if (exists !== "yes") return { receipts: new Map(), rows: [] };
+  const content = await readSheet(f, path, MAX_RESULTS_BYTES);
+  if (content === null) throw new Error("Existing results CSV is too large or changed while reading; retry when it is stable");
   const prior = parseCsv(content) as unknown as Record<string, string>[];
-  const result = new Map<string, { ticket: string; url: string }>();
+  const receipts = new Map<string, { ticket: string; url: string }>();
+  const rows: string[][] = [];
+  const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
   for (const row of prior) {
-    if (row.status === "sent" && row.fingerprint && row.ticket) {
-      result.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+    if (row.status === "sent" && row.fingerprint && row.ticket && row.ticket.startsWith("mock-") === mock) {
+      receipts.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+      rows.push([row.order_number ?? "", row.audience ?? "", row.company ?? "", row.recipient ?? "", "sent", row.ticket, row.url ?? "", "", row.fingerprint]);
     }
   }
-  return result;
+  return { receipts, rows };
 }
 
 // Paths and content travel base64-encoded, so nothing from the sheet or the
@@ -283,7 +290,7 @@ const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
  * step re-checks it, so an edit or a same-size replacement between chunks, or
  * between a crash and a resumed read, stops the run instead of mixing versions.
  */
-export async function readSheet(f: Ctx, path: string): Promise<string | null> {
+export async function readSheet(f: Ctx, path: string, maxBytes = MAX_SHEET_BYTES): Promise<string | null> {
   const parts: Buffer[] = [];
   let received = 0;
   let size = -1;
@@ -295,7 +302,7 @@ export async function readSheet(f: Ctx, path: string): Promise<string | null> {
       data: string;
     };
     if (size === -1) ({ size, version } = chunk);
-    if (chunk.version !== version || chunk.size !== size || size > MAX_SHEET_BYTES) return null;
+    if (chunk.version !== version || chunk.size !== size || size > maxBytes) return null;
     const bytes = Buffer.from(chunk.data, "base64");
     if (bytes.length === 0 && received < size) return null;
     parts.push(bytes);
