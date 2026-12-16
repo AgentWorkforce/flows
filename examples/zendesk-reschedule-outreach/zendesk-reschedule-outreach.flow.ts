@@ -172,8 +172,14 @@ function plan(orders: Order[], templates: Record<Audience, Template>, publicComm
   const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint">>();
   const skipped: Skipped[] = [];
   for (const order of orders) {
+    const missing = (["order_number", "brand", "retailer", "original_delivery_date", "new_delivery_date"] as const)
+      .filter((field) => !order[field]?.trim());
     for (const audience of ["brand", "retailer"] as const) {
       const company = order[audience]?.trim() ?? "";
+      if (missing.length) {
+        skipped.push({ order_number: order.order_number ?? "", audience, company, reason: `missing required field(s): ${missing.join(", ")}` });
+        continue;
+      }
       const email = (order[`${audience}_contact_email`] ?? "").trim().toLowerCase();
       const name = (order[`${audience}_contact_name`] ?? "").trim();
       const reason = !email ? `no ${audience} contact email on file`
@@ -201,7 +207,11 @@ function plan(orders: Order[], templates: Record<Audience, Template>, publicComm
     const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
     const subject = fill(template.subject);
     const body = fill(template.body);
-    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment])).digest("hex");
+    // Include source order identity even when a custom template omits the
+    // {{orders}} placeholder and renders identical text for different rows.
+    const orderIdentity = group.orders.map((o) => [o.order_number, o.brand, o.retailer, o.original_delivery_date, o.new_delivery_date])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment, orderIdentity])).digest("hex");
     return { ...group, subject, body, fingerprint };
   });
   return { messages, skipped };
