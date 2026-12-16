@@ -66,6 +66,8 @@ interface Message {
   subject: string;
   body: string;
   fingerprint: string;
+  legacyFingerprints: string[];
+  legacySafe: boolean;
 }
 
 interface Skipped { order_number: string; audience: Audience; company: string; reason: string }
@@ -131,13 +133,14 @@ export default flow<OutreachInput>(
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
     const { messages, skipped } = plan(orders, templates, input.publicComment !== false);
     const { receipts: previous, rows: previousRows } = await readPreviousResults(f, resultsPath);
+    const migratedLegacy = reconcileLegacyReceipts(messages, previous, previousRows);
     const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
       await f.run(`echo 'Stopped: ${messages.length} messages exceeds the ${MAX_MESSAGES} per-run limit; split the sheet.' >&2`);
       return f.done("needs_human");
     }
     if (pending.length === 0) {
-      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous, previousRows));
+      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous, previousRows, migratedLegacy));
       return f.done(messages.length ? "success" : "needs_human");
     }
 
@@ -161,7 +164,7 @@ export default flow<OutreachInput>(
       sent.push({ message, ticket: String(ticket), url: String(receipt.url ?? "") });
       // Checkpoint after each recipient, so a fresh run can reuse confirmed
       // ticket ids even when another recipient fails later in the batch.
-      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, previousRows));
+      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, previousRows, migratedLegacy));
     }
 
     f.done("success");
@@ -169,7 +172,7 @@ export default flow<OutreachInput>(
 );
 
 function plan(orders: Order[], templates: Record<Audience, Template>, publicComment: boolean) {
-  const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint">>();
+  const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint" | "legacyFingerprints" | "legacySafe">>();
   const skipped: Skipped[] = [];
   for (const order of orders) {
     const missing = (["order_number", "brand", "retailer", "original_delivery_date", "new_delivery_date"] as const)
@@ -212,7 +215,12 @@ function plan(orders: Order[], templates: Record<Audience, Template>, publicComm
     const orderIdentity = group.orders.map((o) => [o.order_number, o.brand, o.retailer, o.original_delivery_date, o.new_delivery_date])
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
     const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body, publicComment, orderIdentity])).digest("hex");
-    return { ...group, subject, body, fingerprint };
+    const legacyFingerprints = [
+      [group.audience, group.company, group.email, subject, body, publicComment],
+      [group.audience, group.company, group.email, subject, body],
+    ].map((parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex"));
+    const legacySafe = template.subject.includes("{{orders}}") || template.body.includes("{{orders}}");
+    return { ...group, subject, body, fingerprint, legacyFingerprints, legacySafe };
   });
   return { messages, skipped };
 }
@@ -244,6 +252,7 @@ function resultsCsv(
   messages: Message[],
   previous: Map<string, { ticket: string; url: string }>,
   previousRows: string[][],
+  migratedLegacy: Set<string>,
 ): string {
   const current = new Set(messages.map((message) => message.fingerprint));
   const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
@@ -258,7 +267,8 @@ function resultsCsv(
     ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "failed", "", "", s.reason, ""]),
     // Keep confirmations from older batches so switching sheets and then
     // returning to the first sheet cannot send those recipients again.
-    ...previousRows.filter((row) => !current.has(row[8] ?? "") || row[5]?.startsWith("mock-") !== mock),
+    ...previousRows.filter((row) => !migratedLegacy.has(JSON.stringify([row[8], row[5]]))
+      && (!current.has(row[8] ?? "") || row[5]?.startsWith("mock-") !== mock)),
   ];
   const cell = (v: string) => {
     // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
@@ -266,6 +276,33 @@ function resultsCsv(
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
+}
+
+function reconcileLegacyReceipts(
+  messages: Message[],
+  previous: Map<string, { ticket: string; url: string }>,
+  previousRows: string[][],
+): Set<string> {
+  const migrated = new Set<string>();
+  for (const message of messages) {
+    if (previous.has(message.fingerprint)) continue;
+    for (const legacy of message.legacyFingerprints) {
+      const receipt = previous.get(legacy);
+      if (!receipt) continue;
+      const rows = previousRows.filter((row) => row[8] === legacy && row[1] === message.audience && row[2] === message.company
+        && row[3] === message.email && row[5] === receipt.ticket);
+      const oldOrders = rows.map((row) => row[0]).sort();
+      const newOrders = message.orders.map((order) => order.order_number).sort();
+      if (JSON.stringify(oldOrders) !== JSON.stringify(newOrders)) continue;
+      if (!message.legacySafe) {
+        throw new Error("Existing results use an ambiguous legacy fingerprint: template omitted {{orders}}. Reconcile the saved tickets before running again.");
+      }
+      previous.set(message.fingerprint, receipt);
+      migrated.add(JSON.stringify([legacy, receipt.ticket]));
+      break;
+    }
+  }
+  return migrated;
 }
 
 async function readPreviousResults(f: Ctx, path: string): Promise<{
