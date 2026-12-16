@@ -22,6 +22,7 @@
 // RELAYFLOWS_ZENDESK_MOCK=1 to rehearse without sending. See README.md.
 
 import { flow, type Ctx } from "@relayflows/surface";
+import { createHash } from "node:crypto";
 
 export interface Order {
   order_number: string;
@@ -62,6 +63,7 @@ interface Message {
   orders: Order[];
   subject: string;
   body: string;
+  fingerprint: string;
 }
 
 interface Skipped { order_number: string; audience: Audience; company: string; reason: string }
@@ -125,38 +127,49 @@ export default flow<OutreachInput>(
 
     const templates = { ...DEFAULT_TEMPLATES, ...input.templates };
     const { messages, skipped } = plan(orders, templates);
+    const previous = await readPreviousResults(f, resultsPath);
+    const pending = messages.filter((message) => !previous.has(message.fingerprint));
     if (messages.length > MAX_MESSAGES) {
       await f.run(`echo 'Stopped: ${messages.length} messages exceeds the ${MAX_MESSAGES} per-run limit; split the sheet.' >&2`);
       return f.done("needs_human");
     }
-    if (messages.length === 0) {
-      await writeResults(f, resultsPath, resultsCsv(skipped, []));
-      return f.done("needs_human");
+    if (pending.length === 0) {
+      await writeResults(f, resultsPath, resultsCsv(skipped, [], messages, previous));
+      return f.done(messages.length ? "success" : "needs_human");
     }
 
-    const approved = await f.human(preview(orders.length, messages, skipped), { to: input.approver });
+    const approved = await f.human(preview(orders.length, pending, skipped), { to: input.approver });
     if (!approved) return f.done("declined");
 
     const tags = ["delivery-reschedule", ...(input.tag ? [input.tag] : [])];
     const sent: { message: Message; ticket: string; url: string }[] = [];
-    for (const message of messages) {
-      const result = await f.zendesk.tickets.write({}, {
-        subject: message.subject,
-        requester: { email: message.email, name: message.name },
-        comment: { body: message.body, public: true },
-        tags: [...tags, `reschedule-${message.audience}`],
-      });
-      const receipt = result.receipt ?? {};
-      sent.push({ message, ticket: String(receipt.created ?? receipt.id ?? receipt.externalId ?? result.path), url: String(receipt.url ?? "") });
+    const failed: { message: Message; reason: string }[] = [];
+    for (const message of pending) {
+      try {
+        const result = await f.zendesk.tickets.write({}, {
+          subject: message.subject,
+          requester: { email: message.email, name: message.name },
+          comment: { body: message.body, public: true },
+          tags: [...tags, `reschedule-${message.audience}`],
+        });
+        const receipt = result.receipt ?? {};
+        const ticket = receipt.created ?? receipt.id ?? receipt.externalId;
+        if (!ticket) throw new Error("Zendesk did not return a ticket id");
+        sent.push({ message, ticket: String(ticket), url: String(receipt.url ?? "") });
+      } catch (error) {
+        failed.push({ message, reason: error instanceof Error ? error.message : String(error) });
+      }
+      // Checkpoint after each recipient, so a fresh run can reuse confirmed
+      // ticket ids even when another recipient fails later in the batch.
+      await writeResults(f, resultsPath, resultsCsv(skipped, sent, messages, previous, failed));
     }
 
-    await writeResults(f, resultsPath, resultsCsv(skipped, sent));
-    f.done("success");
+    f.done(failed.length ? "needs_human" : "success");
   },
 );
 
 function plan(orders: Order[], templates: Record<Audience, Template>) {
-  const groups = new Map<string, Omit<Message, "subject" | "body">>();
+  const groups = new Map<string, Omit<Message, "subject" | "body" | "fingerprint">>();
   const skipped: Skipped[] = [];
   for (const order of orders) {
     for (const audience of ["brand", "retailer"] as const) {
@@ -186,7 +199,10 @@ function plan(orders: Order[], templates: Record<Audience, Template>) {
       .join("\n");
     const vars: Record<string, string> = { name: group.name, company: group.company, count: String(group.orders.length), orders: lines };
     const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
-    return { ...group, subject: fill(template.subject), body: fill(template.body) };
+    const subject = fill(template.subject);
+    const body = fill(template.body);
+    const fingerprint = createHash("sha256").update(JSON.stringify([group.audience, group.company, group.email, subject, body])).digest("hex");
+    return { ...group, subject, body, fingerprint };
   });
   return { messages, skipped };
 }
@@ -212,12 +228,23 @@ function preview(orderCount: number, messages: Message[], skipped: Skipped[]): s
   ].join("\n");
 }
 
-function resultsCsv(skipped: Skipped[], sent: { message: Message; ticket: string; url: string }[]): string {
+function resultsCsv(
+  skipped: Skipped[],
+  sent: { message: Message; ticket: string; url: string }[],
+  messages: Message[],
+  previous: Map<string, { ticket: string; url: string }>,
+  failed: { message: Message; reason: string }[] = [],
+): string {
   const rows = [
-    ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason"],
-    ...sent.flatMap(({ message, ticket, url }) =>
-      message.orders.map((o) => [o.order_number, message.audience, message.company, message.email, "sent", ticket, url, ""])),
-    ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "skipped", "", "", s.reason]),
+    ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason", "fingerprint"],
+    ...messages.flatMap((message) => {
+      const confirmed = sent.find((item) => item.message === message) ?? previous.get(message.fingerprint);
+      const failure = failed.find((item) => item.message === message);
+      if (!confirmed && !failure) return [];
+      return message.orders.map((o) => [o.order_number, message.audience, message.company, message.email,
+        confirmed ? "sent" : "failed", confirmed?.ticket ?? "", confirmed?.url ?? "", failure?.reason ?? "", message.fingerprint]);
+    }),
+    ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "failed", "", "", s.reason, ""]),
   ];
   const cell = (v: string) => {
     // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
@@ -225,6 +252,21 @@ function resultsCsv(skipped: Skipped[], sent: { message: Message; ticket: string
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
+}
+
+async function readPreviousResults(f: Ctx, path: string): Promise<Map<string, { ticket: string; url: string }>> {
+  const exists = (await f.run(`node -e 'const fs=require("node:fs");process.stdout.write(fs.existsSync(Buffer.from(process.argv.at(-1),"base64").toString("utf8"))?"yes":"no")' ${b64(path)}`)).trim();
+  if (exists !== "yes") return new Map();
+  const content = await readSheet(f, path);
+  if (content === null) throw new Error("Existing results CSV changed while reading; retry when it is stable");
+  const prior = parseCsv(content) as unknown as Record<string, string>[];
+  const result = new Map<string, { ticket: string; url: string }>();
+  for (const row of prior) {
+    if (row.status === "sent" && row.fingerprint && row.ticket) {
+      result.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+    }
+  }
+  return result;
 }
 
 // Paths and content travel base64-encoded, so nothing from the sheet or the
