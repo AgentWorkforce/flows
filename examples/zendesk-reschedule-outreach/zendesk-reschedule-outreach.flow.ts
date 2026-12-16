@@ -236,6 +236,7 @@ function resultsCsv(
   previousRows: string[][],
 ): string {
   const current = new Set(messages.map((message) => message.fingerprint));
+  const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
   const rows = [
     ["order_number", "audience", "company", "recipient", "status", "ticket", "url", "reason", "fingerprint"],
     ...messages.flatMap((message) => {
@@ -247,7 +248,7 @@ function resultsCsv(
     ...skipped.map((s) => [s.order_number, s.audience, s.company, "", "failed", "", "", s.reason, ""]),
     // Keep confirmations from older batches so switching sheets and then
     // returning to the first sheet cannot send those recipients again.
-    ...previousRows.filter((row) => !current.has(row[8] ?? "")),
+    ...previousRows.filter((row) => !current.has(row[8] ?? "") || row[5]?.startsWith("mock-") !== mock),
   ];
   const cell = (v: string) => {
     // A leading = + - @ (or tab/CR) would run as a spreadsheet formula.
@@ -270,8 +271,10 @@ async function readPreviousResults(f: Ctx, path: string): Promise<{
   const rows: string[][] = [];
   const mock = process.env.RELAYFLOWS_ZENDESK_MOCK === "1";
   for (const row of prior) {
-    if (row.status === "sent" && row.fingerprint && row.ticket && row.ticket.startsWith("mock-") === mock) {
-      receipts.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+    if (row.status === "sent" && row.fingerprint && row.ticket) {
+      if (row.ticket.startsWith("mock-") === mock) {
+        receipts.set(row.fingerprint, { ticket: row.ticket, url: row.url ?? "" });
+      }
       rows.push([row.order_number ?? "", row.audience ?? "", row.company ?? "", row.recipient ?? "", "sent", row.ticket, row.url ?? "", "", row.fingerprint]);
     }
   }
