@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.oneleet.com/code-security/oneleetignore.schema.json",
+  "version": 1,
+  "ignores": [
+    {
+      "ruleIds": ["stripe-access-token"],
+      "pathPatterns": [
+        "/packages/sdk/tests/authored-completion-detail.test.ts",
+        "/packages/sdk/tests/cloud-live.test.ts",
+        "/packages/sdk/tests/cloud-read.test.ts",
+        "/packages/sdk/tests/cloud-transcript-codex.test.ts",
+        "/packages/sdk/tests/redact.test.ts",
+        "/packages/sdk/tests/step-attempt-history.test.ts"
+      ],
+      "reason": "Not Stripe keys. rk_live_ is the Agent Relay workspace key prefix, which collides with Stripe's restricted-key prefix. The values are invented inputs that prove our redactor removes keys of this shape, so the tests need the real prefix."
+    },
+    {
+      "ruleIds": ["private-key"],
+      "pathPatterns": ["/packages/sdk/tests/redact.test.ts"],
+      "reason": "Not a private key. The PEM body is the literal text FAKE_KEY_MATERIAL_0123456789, used to prove the redactor recognises a PEM block across lines."
+    },
+    {
+      "ruleIds": ["airtable-api-key"],
+      "pathPatterns": [
+        "/packages/surface/AUTHORING.md",
+        "/packages/surface/src/helpers/airtable.ts"
+      ],
+      "reason": "Not a credential. The match is the generated type alias AirtableHelper = UnavailableHelper; the 17-letter type name UnavailableHelper has the length of an Airtable API key."
+    }
+  ]
+}
