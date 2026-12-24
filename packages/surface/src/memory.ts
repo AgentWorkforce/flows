@@ -1,4 +1,12 @@
-import type { SearchOptions, SessionLocation, Source } from "ai-hist";
+// These mirror ai-hist's types instead of importing them, so installing the
+// authoring surface does not install ai-hist. tests/memory-types.test-d.ts
+// fails when they drift from the pinned ai-hist version.
+type HistorySource =
+  | "claude" | "codex" | "cursor" | "grok" | "opencode" | "muse" | "devin"
+  | "pi" | "hermes" | "omp" | "antigravity" | "copilot" | "qwen-code" | "kimi"
+  | "cline" | "codebuddy" | "cortex" | "deepagents" | "droid" | "goose"
+  | "junie" | "kilo" | "mistral-vibe" | "qoder" | "vtcode" | "grok-bot"
+  | "openclaw" | "capy";
 
 /**
  * One history row from `recall`. A learned finding that is not in the
@@ -6,12 +14,12 @@ import type { SearchOptions, SessionLocation, Source } from "ai-hist";
  */
 export interface HistoryEntry {
   id: number;
-  source: Source | "trajectory";
+  source: HistorySource | "trajectory";
   sessionId: string | null;
   project: string | null;
   prompt: string;
   timestampMs: number;
-  locations: SessionLocation[];
+  locations: Array<"local" | "remote">;
 }
 
 /** One decision inside a learned trajectory. */
@@ -49,7 +57,39 @@ export interface TrajectoryEntry {
 }
 
 /** Reads cannot widen the current flow's script scope or choose another database. */
-export type MemoryRecallOptions = Omit<SearchOptions, "project" | "dbPath">;
+export type MemoryRecallOptions = {
+  scope?: "local" | "remote" | "all";
+  source?: HistorySource;
+  tag?: string;
+  /**
+   * Only rows strictly older than this timestamp.
+   *
+   * @deprecated Rows sharing the boundary timestamp are skipped. Page with
+   * `after`, and bound a window with `sinceMs` / `untilMs`.
+   */
+  beforeMs?: number;
+  /** Inclusive lower bound on `timestampMs`. */
+  sinceMs?: number;
+  /** Inclusive upper bound on `timestampMs`; must not be before `sinceMs`. */
+  untilMs?: number;
+  /** Continue strictly after this row in newest-first order. */
+  after?: { timestampMs: number; id: number; matchSource?: "history" | "session_event" };
+  limit?: number;
+  /** Pass the query to SQLite FTS5 verbatim instead of matching quoted literal words. */
+  rawFts?: boolean;
+  /** `all` (default), `user`, `assistant`, or `prompt` rows only. */
+  role?: "all" | "user" | "assistant" | "prompt";
+  /** Restrict to one session id. */
+  sessionId?: string;
+  /** Restrict to these kinds (`history`, `text`, `thinking`, `tool_use`, `tool_result`). */
+  kinds?: string[];
+  /** Restrict to one origin. */
+  origin?: "human" | "peer" | "system" | "synthetic" | "unknown";
+  /** Snippet window in codepoints, 40..2000 (default 320). */
+  maxContentChars?: number;
+  /** Total budget in serialized JSON characters across the matches, 500..200000. */
+  maxTotalContentChars?: number;
+};
 
 export interface MemoryFinding {
   question: string;
