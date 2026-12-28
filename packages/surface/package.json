@@ -64,7 +64,7 @@
     "directory": "packages/surface"
   },
   "peerDependencies": {
-    "@relayfile/relay-helpers": "0.6.2"
+    "@relayfile/relay-helpers": "0.8.0"
   },
   "dependencies": {
     "ai-hist": "0.63.1"
