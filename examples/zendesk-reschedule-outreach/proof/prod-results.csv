@@ -1,0 +1,7 @@
+order_number,audience,company,recipient,status,ticket,url,reason,fingerprint
+POC-9001,brand,Demo Brand,nabis-test-1@agentrelay.com,sent,2,https://agentrelay.zendesk.com/agent/tickets/2,,a9d171bcc2298f42b8626d62b4ec599453fe9e54d5a63a513be0542194b14e1f
+POC-9002,brand,Demo Brand,nabis-test-1@agentrelay.com,sent,2,https://agentrelay.zendesk.com/agent/tickets/2,,a9d171bcc2298f42b8626d62b4ec599453fe9e54d5a63a513be0542194b14e1f
+POC-9001,retailer,Demo Retailer,nabis-test-2@agentrelay.com,sent,3,https://agentrelay.zendesk.com/agent/tickets/3,,52f0f3f6bdc4f717bdc67e3eb9ce58c26cfae94a8da9daff0b617d457beb1799
+POC-9002,retailer,Demo Retailer,nabis-test-2@agentrelay.com,sent,3,https://agentrelay.zendesk.com/agent/tickets/3,,52f0f3f6bdc4f717bdc67e3eb9ce58c26cfae94a8da9daff0b617d457beb1799
+POC-9003,brand,Uncontacted Demo Brand,,failed,,,no brand contact email on file,
+POC-9003,retailer,Uncontacted Demo Retailer,,failed,,,no retailer contact email on file,

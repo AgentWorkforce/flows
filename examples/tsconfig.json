@@ -28,6 +28,7 @@
     "pr-review-pipeline/*.ts",
     "pr-reviewer/*.ts",
     "dependency-upgrade-bot/*.ts",
-    "classify/*.flow.ts"
+    "classify/*.flow.ts",
+    "zendesk-reschedule-outreach/*.flow.ts"
   ]
 }

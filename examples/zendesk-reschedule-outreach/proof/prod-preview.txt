@@ -1,0 +1,43 @@
+Send 2 Zendesk public replies covering 2 of 3 orders?
+
+Recipients:
+- brand Demo Brand: Agent Relay Test One <nabis-test-1@agentrelay.com> (orders POC-9001, POC-9002)
+- retailer Demo Retailer: Agent Relay Test Two <nabis-test-2@agentrelay.com> (orders POC-9001, POC-9002)
+
+--- Sample brand message ---
+To: Agent Relay Test One <nabis-test-1@agentrelay.com>
+Subject: Delivery date change for 2 order(s): Demo Brand
+
+Hi Agent Relay Test One,
+
+Due to a driver shortage, the following Demo Brand order(s) could not be delivered as scheduled. We have moved them to the dates below:
+
+- Order POC-9001 (Demo Retailer): 2026-12-17 -> 2026-12-19
+- Order POC-9002 (Demo Retailer): 2026-12-17 -> 2026-12-20
+
+No action is needed on your side. Reply to this email if a new date does not work and we will sort it out.
+
+Thanks for your patience,
+Customer Experience
+
+--- Sample retailer message ---
+To: Agent Relay Test Two <nabis-test-2@agentrelay.com>
+Subject: Your delivery has been rescheduled: Demo Retailer
+
+Hi Agent Relay Test Two,
+
+We are sorry: the following order(s) for Demo Retailer could not be delivered as scheduled because of a driver shortage. Here are the new delivery dates:
+
+- Order POC-9001 (Demo Brand): 2026-12-17 -> 2026-12-19
+- Order POC-9002 (Demo Brand): 2026-12-17 -> 2026-12-20
+
+Reply to this email if a new date does not work for you and we will find another time.
+
+Thanks for your patience,
+Customer Experience
+
+Cannot be notified (fix the sheet and re-run for these):
+- Order POC-9003 (brand Uncontacted Demo Brand): no brand contact email on file
+- Order POC-9003 (retailer Uncontacted Demo Retailer): no retailer contact email on file
+
+Approve to send all of them.
