@@ -522,7 +522,9 @@ function historyFromMatch(match: import('ai-hist').SearchMatch): RankedHistory {
     source: match.source,
     sessionId: match.sessionId,
     project: match.project,
-    prompt: match.prompt,
+    // ai-hist empties `prompt` when a content limit suppresses the full text.
+    // Rows carry no snippet field, so the excerpt takes its place.
+    prompt: match.prompt === '' ? match.snippet : match.prompt,
     timestampMs: match.timestampMs,
     locations: match.locations,
   }, match.matchSource);

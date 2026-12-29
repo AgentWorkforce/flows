@@ -1958,9 +1958,15 @@ export type MemoryRecallOptions = {
   kinds?: string[];
   /** Restrict to one origin. */
   origin?: "human" | "peer" | "system" | "synthetic" | "unknown";
-  /** Snippet window in codepoints, 40..2000 (default 320). */
+  /**
+   * Snippet window in codepoints, 40..2000 (default 320). When set, a row whose
+   * text is longer returns the matching snippet in `prompt`.
+   */
   maxContentChars?: number;
-  /** Total budget in serialized JSON characters across the matches, 500..200000. */
+  /**
+   * Total budget in serialized JSON characters across the matches, 500..200000.
+   * A row whose full text does not fit returns the matching snippet in `prompt`.
+   */
   maxTotalContentChars?: number;
 };
 ```
@@ -2349,5 +2355,5 @@ type HistorySource =
   | "pi" | "hermes" | "omp" | "antigravity" | "copilot" | "qwen-code" | "kimi"
   | "cline" | "codebuddy" | "cortex" | "deepagents" | "droid" | "goose"
   | "junie" | "kilo" | "mistral-vibe" | "qoder" | "vtcode" | "grok-bot"
-  | "openclaw" | "capy";
+  | "openclaw" | "capy" | "claude-cowork" | "aside";
 ```

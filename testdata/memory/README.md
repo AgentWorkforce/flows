@@ -1,7 +1,7 @@
 # Minimal local script-memory example
 
 This slice implements `f.memory.recall`, `f.memory.why`, and `f.memory.learn`
-through ai-hist 0.63.1. Reads journal nothing. `learn` stages a compacted
+through ai-hist 0.67.0. Reads journal nothing. `learn` stages a compacted
 trajectory file, appends the finding to the durable root run's
 `memory-learn` stream, then renames the file into place at
 `<db-dir>/flows-memory/<scope-hash>/.trajectories/compacted/<id>.json`; the
@@ -14,7 +14,7 @@ run. `tests/memory-learn-live.test.ts` exercises it through the built CLI and
 a real kernel. `memory: { script: true }` is already part
 of the surface header contract and now works in the internal authored executor.
 
-`seed.mjs` creates a new ai-hist 0.63 database with two script scopes and one
+`seed.mjs` creates a new ai-hist 0.67 database with two script scopes and one
 history prompt per scope. It does not write a decision trajectory: `why` reads
 learned files, not the database. It never scans host history or uses the
 cloud. Run it with Node after installing `packages/sdk`:

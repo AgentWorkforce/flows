@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
-    "ai-hist": "0.63.1",
+    "ai-hist": "0.67.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
   },
