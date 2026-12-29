@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const versionScript = resolve('scripts/version-packages.mjs');
 const packScript = resolve('scripts/pack-release.mjs');
@@ -40,7 +40,7 @@ test('one SDK anchor rewrites all internal dependency types and preserves extern
   const root = fixture(t);
   const path = join(root, 'packages/sdk/package.json');
   const pkg = read(path);
-  pkg.dependencies['@relayflows/surface'] = 'file:../surface';
+  pkg.dependencies['@relayflows/surface'] = '^1.0.0';
   pkg.optionalDependencies = { '@relayflows/runtime-linux-x64': '^1.0.0' };
   pkg.peerDependencies = { '@relayflows/surface': '^1.0.0' };
   pkg.devDependencies['@relayflows/surface'] = 'workspace:*';
@@ -62,6 +62,32 @@ test('one SDK anchor rewrites all internal dependency types and preserves extern
   // above) — both per-platform runtime packages must move together with it.
   assert.equal(relayflows.optionalDependencies['@relayflows/runtime-linux-x64'], '3.0.0-rc.2');
   assert.equal(relayflows.optionalDependencies['@relayflows/runtime-darwin-arm64'], '3.0.0-rc.2');
+});
+
+test('the SDK links the checkout surface and its tarball names the released version', (t) => {
+  const root = fixture(t);
+  const path = join(root, 'packages/sdk/package.json');
+  assert.equal(read(path).dependencies['@relayflows/surface'], 'file:../surface');
+  const bumped = version(root, { CUSTOM_VERSION: '3.0.1' });
+  assert.equal(bumped.status, 0, bumped.stderr);
+  const committed = readFileSync(path, 'utf8');
+  assert.equal(JSON.parse(committed).dependencies['@relayflows/surface'], 'file:../surface');
+  for (const file of ['dist/index.js', 'dist/index.d.ts', 'dist/cli.js']) {
+    mkdirSync(join(root, 'packages/sdk/dist'), { recursive: true });
+    writeFileSync(join(root, 'packages/sdk', file), 'export {};\n');
+    execFileSync('chmod', ['+x', join(root, 'packages/sdk', file)]);
+  }
+  for (const bin of Object.values(JSON.parse(committed).bin)) {
+    mkdirSync(dirname(join(root, 'packages/sdk', bin)), { recursive: true });
+    writeFileSync(join(root, 'packages/sdk', bin), '#!/usr/bin/env node\n');
+    execFileSync('chmod', ['+x', join(root, 'packages/sdk', bin)]);
+  }
+  const packed = spawnSync(process.execPath, [packScript, 'sdk'], { cwd: root, encoding: 'utf8' });
+  assert.equal(packed.status, 0, packed.stderr);
+  const manifest = JSON.parse(execFileSync('tar', ['-xOzf',
+    join(root, 'dist/publish/relayflows-sdk-3.0.1.tgz'), 'package/package.json'], { encoding: 'utf8' }));
+  assert.equal(manifest.dependencies['@relayflows/surface'], '3.0.1');
+  assert.equal(readFileSync(path, 'utf8'), committed, 'packing must not edit the checkout');
 });
 
 test('prerelease bumps use the SDK anchor and output the resolved version', (t) => {

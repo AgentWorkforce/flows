@@ -50,7 +50,7 @@
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@relayfile/adapter-core": "0.14.0",
     "@relayfile/relay-helpers": "0.8.0",
-    "@relayflows/surface": "3.0.0",
+    "@relayflows/surface": "file:../surface",
     "@types/js-yaml": "^4.0.9",
     "acorn": "^8.18.0",
     "ai-hist": "0.63.1",
@@ -86,11 +86,6 @@
     },
     "@agent-relay/sdk": {
       "optional": true
-    }
-  },
-  "overrides": {
-    "@relayflows/surface": {
-      "@relayfile/relay-helpers": "$@relayfile/relay-helpers"
     }
   }
 }

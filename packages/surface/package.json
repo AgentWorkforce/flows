@@ -63,10 +63,8 @@
     "url": "git+https://github.com/AgentWorkforce/flows.git",
     "directory": "packages/surface"
   },
-  "peerDependencies": {
-    "@relayfile/relay-helpers": "0.8.0"
-  },
   "dependencies": {
+    "@relayfile/relay-helpers": "0.8.0",
     "ai-hist": "0.63.1"
   }
 }

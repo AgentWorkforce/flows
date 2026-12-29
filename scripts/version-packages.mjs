@@ -20,7 +20,8 @@ for (const path of paths) {
   pkg.version = version;
   for (const type of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
     for (const name of Object.keys(pkg[type] || {})) {
-      if (names.has(name)) pkg[type][name] = version;
+      // A local link always means this checkout; pack-release.mjs stamps it.
+      if (names.has(name) && !pkg[type][name].startsWith('file:')) pkg[type][name] = version;
     }
   }
   writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
