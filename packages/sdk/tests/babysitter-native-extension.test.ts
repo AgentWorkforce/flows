@@ -28,6 +28,7 @@ import { releasedEntries } from './babysitter-release-fixture.js';
 const PATH = 'extensions/babysitter';
 // The hosted runner still pins 0.2.1, whose manifest predates the current one.
 const entries = releasedEntries('0.2.1');
+const manifestBytes = entries.find(entry => entry.path === `${PATH}/flows-plugin.json`)!.data;
 const NATIVE_SHA = 'fa65e6820a361dba12837eb19799a817f164f1d4';
 const REF = `github:AgentWorkforce/flows@${NATIVE_SHA}#${PATH}`;
 const DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
