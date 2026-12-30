@@ -43,6 +43,7 @@ concurrency:
 permissions:
   contents: write
   id-token: write
+  pull-requests: read # changelog records
 
 env:
   NPM_CONFIG_FUND: 'false'
@@ -298,6 +299,15 @@ jobs:
           node scripts/pack-release.mjs runtime-linux-x64
           node scripts/pack-release.mjs runtime-darwin-arm64
           node scripts/pack-release.mjs relayflows
+      # Before the first publish, so a changelog problem stops the release while
+      # nothing is public yet. Dry runs from main rehearse it. Prereleases and
+      # releases from other branches leave main's pending entries alone.
+      - name: Record the release in the changelog
+        if: ${{ inputs.package == 'all' && github.ref_name == 'main' && needs.build.outputs.is_prerelease != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ needs.build.outputs.new_version }}
+        run: node scripts/changelog.mjs release "$NEW_VERSION" "$GITHUB_SHA"
       - name: Publish to NPM (surface before SDK, relayflows last)
         env:
           PACKAGE: ${{ inputs.package }}
@@ -426,19 +436,7 @@ jobs:
         env:
           NEW_VERSION: ${{ needs.build.outputs.new_version }}
           RELEASE_BRANCH: ${{ github.ref_name }}
-        run: |
-          git config user.name 'GitHub Actions'
-          git config user.email 'actions@github.com'
-          git add packages/surface/package.json packages/surface/package-lock.json \
-            packages/sdk/package.json packages/sdk/package-lock.json \
-            packages/runtime-linux-x64/package.json \
-            packages/runtime-darwin-arm64/package.json \
-            packages/relayflows/package.json packages/relayflows/package-lock.json
-          if ! git diff --staged --quiet; then
-            git commit -m "chore(release): v${NEW_VERSION}"
-          fi
-          git tag -a "v${NEW_VERSION}" -m "Release v${NEW_VERSION}"
-          git push --atomic origin "HEAD:refs/heads/${RELEASE_BRANCH}" "refs/tags/v${NEW_VERSION}"
+        run: bash scripts/push-release.sh
       - name: Create GitHub Release
         if: ${{ !inputs.dry_run }}
         uses: softprops/action-gh-release@v2

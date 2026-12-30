@@ -1,0 +1,10 @@
+{
+  "number": 724,
+  "title": "chore(deps): upgrade ai-hist to 0.67.0 and stop shipping unused dependencies",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-30T16:47:50Z",
+  "mergeCommit": "318e46001ee903330cb3dbb9bc8189c41a97be4b",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

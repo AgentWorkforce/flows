@@ -1,0 +1,10 @@
+{
+  "number": 715,
+  "title": "Declare native Babysitter compatibility with SDK and Surface 3.0",
+  "author": "willwashburn",
+  "mergedAt": "2026-11-28T18:11:43Z",
+  "mergeCommit": "fa65e6820a361dba12837eb19799a817f164f1d4",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

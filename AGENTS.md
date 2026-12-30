@@ -3,6 +3,7 @@
 - Read `docs/RFC-0001-everything-is-a-relayflow.md`. Kernel logic stays pure and simulated-clock testable; SDKs and surfaces cross the journal protocol only.
 - Journal write failures fail the step; completions carry completionReason. Preserve crash/resume and exactly-once effect proofs. Never edit the gate judging your own work.
 - Use a branch; a human merges. Only the designated Lead has the exact-head exception in settled decision 16; it does not apply to ordinary workers.
+- The PR title is the changelog entry, so write it for users: `feat(sdk): ...`, `fix(cli): ...`. Never edit `CHANGELOG.md` or the JSON in `changelog.d/`; CI writes them after merge. A `feat` title or the `changelog:minor` label makes the next release Minor, `!:` or `changelog:major` makes it Major, and `changelog:skip` hides the entry. See `changelog.d/README.md`.
 - The journal is authoritative. Relaycast and the observer are projections; local runs are valid. Cloud mirroring is explicit opt-in because it uploads source, transcripts and output.
 - Watchable runs use `scripts/run-workflow.sh`; observer links contain scoped observer tokens, never workspace keys. Do not expose credentials in evidence.
 - Verification claims require literal commands and captured, redacted output. A mutation-verification claim requires a captured fail/revert/restore/pass sequence.
