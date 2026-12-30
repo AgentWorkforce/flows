@@ -1,0 +1,10 @@
+{
+  "number": 730,
+  "title": "ci: generate CHANGELOG.md from merged PR titles",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-30T17:49:14Z",
+  "mergeCommit": "965a41d1da9feaba46bb38a4a7e621b042318362",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

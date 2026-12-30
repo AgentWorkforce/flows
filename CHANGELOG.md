@@ -7,7 +7,11 @@ is released together under one version.
 This file is generated from merged PR titles: see
 [changelog.d](changelog.d/README.md). Do not edit it by hand.
 
-## [Unreleased]
+## [Unreleased - Patch]
+
+### Changed
+
+- ci: generate CHANGELOG.md from merged PR titles (#730, willwashburn, 2026-12-30)
 
 ## [3.1.0] - 2026-12-30
 
