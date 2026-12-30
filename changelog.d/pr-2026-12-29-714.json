@@ -1,0 +1,10 @@
+{
+  "number": 714,
+  "title": "Update the embedded and installed re2js engine to 2.8.7",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-29T02:15:47Z",
+  "mergeCommit": "999e1277006a75c1e88162968c393981896cb4ed",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

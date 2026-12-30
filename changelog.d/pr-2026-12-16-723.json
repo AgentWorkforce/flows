@@ -1,0 +1,10 @@
+{
+  "number": 723,
+  "title": "Prevent repeat Zendesk outreach from the same sheet",
+  "author": "khaliqgant",
+  "mergedAt": "2026-12-16T21:33:35Z",
+  "mergeCommit": "c46af835b9f0520d7c88a11cee1c031683c583a0",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

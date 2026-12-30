@@ -1,0 +1,10 @@
+{
+  "number": 721,
+  "title": "Add a Zendesk reschedule-outreach example flow",
+  "author": "khaliqgant",
+  "mergedAt": "2026-12-13T11:23:55Z",
+  "mergeCommit": "f43c7948de44f38ace4668d4e987ba64bf953a81",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

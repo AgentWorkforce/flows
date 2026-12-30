@@ -1,0 +1,10 @@
+{
+  "number": 726,
+  "title": "Use the repo's own Surface in the SDK, and relayfile adapters without cheerio",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-30T15:45:35Z",
+  "mergeCommit": "5517d61f3fa9687d7dfd7a178b350e7d632ac56f",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

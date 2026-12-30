@@ -1,0 +1,10 @@
+{
+  "number": 716,
+  "title": "Use version-correct Babysitter fixtures for SDK 3 tests",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-28T21:03:04Z",
+  "mergeCommit": "3554df4e9e930576455eecde0bdfef9e51b946f2",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}

@@ -1,0 +1,10 @@
+{
+  "number": 725,
+  "title": "Resolve Oneleet code security findings",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-30T03:02:38Z",
+  "mergeCommit": "eea0d5f60ae66a861828ab23291ef66ef9f0f189",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}
