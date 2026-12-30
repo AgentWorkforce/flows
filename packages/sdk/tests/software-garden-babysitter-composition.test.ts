@@ -5,13 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addExtensionPlugin } from '../src/cli/add-extension.js';
 import { hostedExtensionDispatchFromVerifiedDelivery } from '../src/flow-extension-loader.js';
 import { runHostedSoftwareGardenBabysitter } from '../src/hosted-extension-isolation.js';
-import { entriesFromDirectory, fakeGithub } from './fake-github.js';
+import { releasedEntries } from './babysitter-release-fixture.js';
+import { fakeGithub } from './fake-github.js';
 
 const NATIVE_SHA = 'fa65e6820a361dba12837eb19799a817f164f1d4';
 const REF = `github:AgentWorkforce/flows@${NATIVE_SHA}#extensions/babysitter`;
 const DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
 const MANIFEST_SHA256 = '1291d374fe88f6f0639ac43f4ff73081a24516b32564781856c9a80c52645dea';
-const entries = entriesFromDirectory(resolve('../../extensions/babysitter'), 'extensions/babysitter');
+const entries = releasedEntries('0.2.1');
 const versions = { sdk: '3.0.0', surface: '3.0.0' };
 const roots: string[] = [];
 

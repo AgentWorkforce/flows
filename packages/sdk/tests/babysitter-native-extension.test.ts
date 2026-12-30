@@ -8,6 +8,8 @@ import { executeAuthoredFlow } from '../src/authored-flow-executor.js';
 import { loadAuthoredFlow } from '../src/authored-flow-loader.js';
 import { exportBabysitterCatalogBundle } from '../src/babysitter-catalog-export.js';
 import { addExtensionPlugin } from '../src/cli/add-extension.js';
+import { assertCompatible } from '../src/flow-extension-compat.js';
+import { validateFlowExtensionManifest } from '../src/flow-extension-manifest.js';
 import { hostedExtensionDispatchFromVerifiedDelivery } from '../src/flow-extension-loader.js';
 import { resolveExtensionSubmission } from '../src/flow-extension-submit.js';
 import {
@@ -20,12 +22,12 @@ import { assertHostedRuntimeAuthority } from '../src/hosted-extension-runtime.js
 import { JournalClient } from '../src/journal-client.js';
 import { materializePlugin } from '../src/plugin-store.js';
 import { preflightProviderTriggers } from '../src/provider-trigger-contract.js';
-import { entriesFromDirectory, fakeGithub } from './fake-github.js';
-import { entries as historicalEntries } from './babysitter-v0.2.0-fixture.js';
+import { fakeGithub } from './fake-github.js';
+import { releasedEntries } from './babysitter-release-fixture.js';
 
 const PATH = 'extensions/babysitter';
-const entries = entriesFromDirectory(resolve('../..', PATH), PATH);
-const manifestBytes = readFileSync(resolve('../..', PATH, 'flows-plugin.json'));
+// The hosted runner still pins 0.2.1, whose manifest predates the current one.
+const entries = releasedEntries('0.2.1');
 const NATIVE_SHA = 'fa65e6820a361dba12837eb19799a817f164f1d4';
 const REF = `github:AgentWorkforce/flows@${NATIVE_SHA}#${PATH}`;
 const DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
@@ -173,8 +175,16 @@ describe('native Babysitter extension', () => {
     )).resolves.toMatchObject({ artifact: { ref: REF, digest: DIGEST } });
   });
 
+  it.each([
+    ['3.0.0', true], ['3.1.0', true], ['3.99.0', true], ['2.9.9', false], ['4.0.0', false],
+  ])('declares the current package compatible with %s: %s', (version, admitted) => {
+    const manifest = validateFlowExtensionManifest(JSON.parse(readFileSync(resolve('../..', PATH, 'flows-plugin.json'), 'utf8')));
+    const check = () => assertCompatible(manifest, { sdk: version, surface: version });
+    if (admitted) expect(check).not.toThrow(); else expect(check).toThrow('babysitter requires surface ^3.0.0');
+  });
+
   it('refuses the previous native pin even on a compatible 2.x runtime', async () => {
-    const old = await composed('8b33ebab8347514f80d9da5a81206a087f641714', historicalEntries);
+    const old = await composed('8b33ebab8347514f80d9da5a81206a087f641714', releasedEntries('0.2.0'));
     await expect(selectHostedExtensionForRuntime(
       old.hostedRuntime.installation, old.hostedRuntime.base,
       { provider: 'github', event: 'pull_request', action: 'labeled' }, versions,
