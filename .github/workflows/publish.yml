@@ -96,8 +96,8 @@ jobs:
       - name: Pack and assert surface
         id: surface
         run: node scripts/pack-release.mjs surface
-      # Install the actual packed surface, without saving a file: dependency.
-      # npm ci's development link must not be the SDK's build-time dependency.
+      # Install the actual packed surface over npm ci's development link, so the
+      # released SDK is built against exactly what consumers install.
       - name: Build SDK against packed surface
         env:
           SURFACE_TARBALL: ${{ steps.surface.outputs.tarball }}
@@ -279,8 +279,12 @@ jobs:
             else
               tarball="relayflows-${package}-${NEW_VERSION}.tgz"
             fi
-            tar -xzf "dist/build-output/$tarball" --strip-components=1 -C "packages/$package"
+            # Keep the checkout's manifests: the tarballs name exact versions where
+            # this repository links its own packages. Only the version moves.
+            tar -xzf "dist/build-output/$tarball" --strip-components=1 \
+              --exclude=package/package.json -C "packages/$package"
           done
+          CUSTOM_VERSION="$NEW_VERSION" node scripts/version-packages.mjs
       # Repack and check EVERYTHING before the first publish. Tar archives
       # preserve executable bits across Actions artifact upload/download.
       # runtime-darwin-arm64's own execution smoke does not re-run here — this
@@ -364,10 +368,8 @@ jobs:
           NPM_CONFIG_PREFER_ONLINE: 'true' # same stale-packument cache as the wait step above
         run: |
           npm install --prefix packages/surface --package-lock-only --ignore-scripts
-          npm install --prefix packages/sdk --package-lock-only --ignore-scripts --save-exact "@relayflows/surface@$NEW_VERSION"
-          # No explicit --save-exact target here, unlike the SDK line above.
-          # package.json (restored from the just-published tarball) already
-          # carries the exact new-version pin for every dependency, including
+          npm install --prefix packages/sdk --package-lock-only --ignore-scripts
+          # No explicit --save-exact target here. package.json already carries the exact new-version pin for every dependency, including
           # both runtime-* optionalDependencies — so a bare install is enough
           # to record them, and it has to be bare: a targeted `install pkg@v`
           # only reconciles that one named package and, found the hard way
@@ -381,15 +383,16 @@ jobs:
           import assert from 'node:assert/strict';
           import { readFileSync } from 'node:fs';
           const version = process.env.NEW_VERSION;
-          const check = (lockPath, depNodeModulesPath) => {
-            const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
-            const dep = lock.packages[depNodeModulesPath];
-            assert.equal(dep.version, version);
-            assert.match(dep.resolved, /^https:\/\/registry\.npmjs\.org\//);
-            assert(!dep.link, `release lockfile must resolve the published dependency (${lockPath})`);
-          };
-          check('packages/sdk/package-lock.json', 'node_modules/@relayflows/surface');
-          check('packages/relayflows/package-lock.json', 'node_modules/@relayflows/sdk');
+          const packages = (path) => JSON.parse(readFileSync(path, 'utf8')).packages;
+          // The SDK builds against this checkout's surface, never a published one.
+          const sdk = packages('packages/sdk/package-lock.json');
+          assert.equal(sdk['node_modules/@relayflows/surface'].link, true);
+          assert.equal(sdk['../surface'].version, version);
+          // relayflows only wraps the published SDK, so its lockfile resolves it.
+          const cli = packages('packages/relayflows/package-lock.json')['node_modules/@relayflows/sdk'];
+          assert.equal(cli.version, version);
+          assert.match(cli.resolved, /^https:\/\/registry\.npmjs\.org\//);
+          assert(!cli.link, 'relayflows lockfile must resolve the published SDK');
           // Deliberately not asserting the two runtime-* optionalDependencies
           // resolve here. Empirically (found the hard way: a real release run
           // against a linux runner), npm's package-lock v3 writer only fully

@@ -280,8 +280,8 @@ standalone artifact drift gate uses the SDK's declared `esbuild` development
 dependency, so install both package workspaces on a fresh checkout:
 
 ```bash
-(cd packages/sdk && npm ci)                     # install the pinned artifact builder
 (cd packages/surface && npm ci && npx tsc)      # build the surface dist
+(cd packages/sdk && npm ci)                     # install the pinned artifact builder
 mkdir -p node_modules/@relayflows && ln -sfn "$PWD/packages/surface" node_modules/@relayflows/surface
 node --experimental-strip-types --test examples/babysitter/tests/*.test.ts
 ```

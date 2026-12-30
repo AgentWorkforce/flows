@@ -48,9 +48,9 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@relayfile/adapter-core": "0.8.7",
-    "@relayfile/relay-helpers": "0.6.2",
-    "@relayflows/surface": "3.0.0",
+    "@relayfile/adapter-core": "0.14.0",
+    "@relayfile/relay-helpers": "0.8.0",
+    "@relayflows/surface": "file:../surface",
     "acorn": "^8.18.0",
     "ai-hist": "^0.67.0",
     "ajv": "^8.17.1",

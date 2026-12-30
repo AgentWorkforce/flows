@@ -7,9 +7,11 @@ const OBJECT_FREEZE = Object.freeze;
 // This static import is resolved before module evaluation and embedded by the
 // standalone Bun build. It neither consults mutable fs exports after authored
 // code nor depends on import.meta.url naming a real package directory.
+// Surface and the SDK are released together at one version, so the SDK's own
+// version names both. The dependency entry is a local link in this repository.
 const RUNTIME_VERSIONS = OBJECT_FREEZE({
   sdk: packageManifest.version,
-  surface: packageManifest.dependencies['@relayflows/surface']!,
+  surface: packageManifest.version,
 });
 
 export interface RuntimeVersions { readonly sdk: string; readonly surface: string }

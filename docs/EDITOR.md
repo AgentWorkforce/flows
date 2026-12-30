@@ -29,6 +29,9 @@ the tests use 5.6.3.
 Before publication, build the package using the development commands below,
 then install it into a consumer with
 `npm install --save-dev /absolute/path/to/flows/packages/ts-plugin`.
+The package's `.npmrc` sets `ignore-scripts=true`, so npm does not run the
+`prepack` hook: run `npm --prefix packages/ts-plugin run build` before any
+`npm pack` or `npm publish`, or the tarball has no `dist/`.
 
 ```ts
 import { flow } from '@relayflows/surface';

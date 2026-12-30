@@ -14,6 +14,7 @@ on:
       - 'packages/schema/**'
       - 'packages/sdk/src/**'
       - 'packages/sdk/package-lock.json'
+      - 'packages/surface/package-lock.json'
       - 'scripts/generate-json-schema.mjs'
       - 'scripts/schema-*.mjs'
       - '.github/workflows/schema-publish.yml'
@@ -42,7 +43,11 @@ jobs:
         with:
           bun-version: '1.4.0'
       - name: Install generator and test dependencies
-        run: npm ci --prefix packages/sdk --ignore-scripts
+        # The SDK links the local surface, and npm 10 runs a linked package's
+        # `prepare` build even with --ignore-scripts, so install surface first.
+        run: |
+          npm ci --prefix packages/surface --ignore-scripts
+          npm ci --prefix packages/sdk --ignore-scripts
       - name: Regenerate and check committed schema
         run: |
           node scripts/generate-json-schema.mjs

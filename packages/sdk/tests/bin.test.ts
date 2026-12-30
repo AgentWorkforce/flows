@@ -55,7 +55,7 @@ function installSurfacePackage(directory: string): void {
       filter: path => !relative(source, path).split(sep).includes('node_modules') });
   }
   // Fixture-only lifecycle normalization follows scripts/publish.test.mjs.
-  // Runtime files, exports, versions and peer contracts still come from Surface.
+  // Runtime files, exports, versions and dependencies still come from Surface.
   const stagingManifest = structuredClone(manifest);
   for (const hook of ['prepare', 'prepack', 'postpack']) delete stagingManifest.scripts?.[hook];
   writeFileSync(join(staging, 'package.json'), JSON.stringify(stagingManifest));
@@ -77,7 +77,7 @@ function installSurfacePackage(directory: string): void {
   expect(installedManifest).toEqual(stagingManifest);
   expect({ ...installedManifest, scripts: manifest.scripts }).toEqual(manifest);
   const helpers = JSON.parse(readFileSync(join(directory, 'node_modules/@relayfile/relay-helpers/package.json'), 'utf8'));
-  expect(helpers.version).toBe(manifest.peerDependencies['@relayfile/relay-helpers']);
+  expect(helpers.version).toBe(manifest.dependencies['@relayfile/relay-helpers']);
 }
 
 function invoke(entry: string, flow: string, env: NodeJS.ProcessEnv = process.env) {

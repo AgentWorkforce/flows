@@ -21,12 +21,9 @@ fi
 
 npm ci --prefix "$repo_root/packages/sdk" --ignore-scripts
 
-# Override the registry-installed @relayflows/surface with the freshly-packed
-# local tarball. Without this the SDK's typecheck reads the last-published
-# surface's types — an SDK change adding a new surface import fails against a
-# published surface that hasn't shipped it yet, keeping the SDK PR draft
-# forever. `--no-save` keeps package.json / package-lock.json unchanged so
-# this override does not leak into the committed manifest.
+# The SDK links the local surface. Replace the link with the packed tarball so
+# this gate typechecks the SDK against exactly what consumers install.
+# `--no-save` keeps package.json / package-lock.json unchanged.
 npm install "$tarball" --prefix "$repo_root/packages/sdk" --no-save --ignore-scripts
 
 npm run typecheck --prefix "$repo_root/packages/sdk"

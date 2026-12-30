@@ -26,6 +26,7 @@ nodes. Step examples adapt SURFACE.md's examples to the current canonical dialec
 Maintain in the repository:
 
 ```sh
+npm ci --prefix packages/surface --ignore-scripts
 npm ci --prefix packages/sdk --ignore-scripts
 node scripts/generate-json-schema.mjs
 cd packages/schema

@@ -145,17 +145,16 @@ export default flow<GitlabSurfaceParityInput>(
     }
 
     // STEP 3 — bump the pin, reinstall, regenerate. The pin is exact in this
-    // repository and lives under `peerDependencies` (surface declares the
-    // helper library as a peer, not a dependency), so it is rewritten there
-    // from the probe's own answer rather than from a range.
+    // repository and lives under `dependencies`, so it is rewritten there from
+    // the probe's own answer rather than from a range.
     await f.run(
       `node -e '`
         + `const fs=require("fs"); const probe=JSON.parse(fs.readFileSync("${PROBE}","utf8"));`
         + `const p="${SURFACE_PKG}"; const m=JSON.parse(fs.readFileSync(p,"utf8"));`
-        + `const peers=m.peerDependencies||{};`
-        + `const cur=peers["@relayfile/relay-helpers"];`
-        + `if(cur===undefined) throw new Error("no @relayfile/relay-helpers peer dependency in "+p);`
-        + `peers["@relayfile/relay-helpers"]=probe.version;`
+        + `const deps=m.dependencies||{};`
+        + `const cur=deps["@relayfile/relay-helpers"];`
+        + `if(cur===undefined) throw new Error("no @relayfile/relay-helpers dependency in "+p);`
+        + `deps["@relayfile/relay-helpers"]=probe.version;`
         + `fs.writeFileSync(p, JSON.stringify(m,null,2)+"\\n");`
         + `console.log(cur+" -> "+probe.version);'`,
       { timeout: "1m" },

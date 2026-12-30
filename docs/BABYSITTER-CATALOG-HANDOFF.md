@@ -116,8 +116,9 @@ and the manifest SHA-256 is
 After the native package is reviewed and committed, build the SDK and run:
 
 ```sh
+npm ci --prefix packages/surface --ignore-scripts
 npm run build --prefix packages/surface
-npm install ./packages/surface --prefix packages/sdk --no-save --ignore-scripts
+npm ci --prefix packages/sdk --ignore-scripts
 npm run build --prefix packages/sdk
 node packages/sdk/scripts/export-babysitter-catalog.mjs \
   'github:AgentWorkforce/flows@<40sha>#<path>' \

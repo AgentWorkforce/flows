@@ -69,7 +69,9 @@ try {
   const helpersRoot = join(directory, 'node_modules/@relayfile/relay-helpers');
   assert.equal(await realpath(helpersRoot), helpersRoot);
   const helpers = JSON.parse(await readFile(join(helpersRoot, 'package.json'), 'utf8'));
-  assert.equal(helpers.version, surface.peerDependencies['@relayfile/relay-helpers']);
+  // Releases through 3.0.0 declared the helpers as a peer.
+  assert.equal(helpers.version, (surface.dependencies['@relayfile/relay-helpers']
+    ?? surface.peerDependencies['@relayfile/relay-helpers']));
   const runtimeSha256 = createHash('sha256').update(await readFile(runtime)).digest('hex');
   const manifestSha256 = createHash('sha256').update(manifestBytes).digest('hex');
   const lock = JSON.parse(await readFile(join(directory, 'package-lock.json'), 'utf8'));
