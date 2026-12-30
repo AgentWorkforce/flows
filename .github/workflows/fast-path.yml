@@ -76,8 +76,6 @@ jobs:
           bun run build
       - name: Install SDK dependencies
         run: npm ci --prefix packages/sdk --ignore-scripts
-      - name: Override registry surface with local build
-        run: npm install ./packages/surface --prefix packages/sdk --no-save --ignore-scripts
       - name: Link the local surface at the repo root
         run: |
           mkdir -p node_modules/@relayflows
