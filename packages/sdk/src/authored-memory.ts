@@ -2,7 +2,9 @@ import type { HistoryEntry, MemoryFinding, MemoryHelper, MemoryRecallOptions, Tr
 import { createHash, randomUUID } from 'node:crypto';
 import { access, chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { AuthoredFlowExecutionError } from './authored-flow-error.js';
 import type { JournalClient } from './journal-client.js';
 import { preflightMemory } from './preflight.js';
@@ -485,7 +487,8 @@ async function recallMerged(
     .map(entry => entry.history)
     .filter(entry => diskVisible(entry, options, needle))
     .map(entry => rankedHistory(entry, 'history'));
-  const synced = await searchExact(query, dbPath, scope, options, limit);
+  const synced = await Promise.all((await searchExact(query, dbPath, scope, options, limit))
+    .map(match => withExcerpt(match, query, dbPath, scope, options)));
   return [...synced.map(historyFromMatch), ...fromDisk]
     .sort(compareNewestFirst)
     .slice(0, limit)
@@ -522,16 +525,69 @@ function historyFromMatch(match: import('ai-hist').SearchMatch): RankedHistory {
     source: match.source,
     sessionId: match.sessionId,
     project: match.project,
-    prompt: match.prompt,
+    // ai-hist empties `prompt` when a content limit suppresses the full text.
+    // Rows carry no snippet field, so the excerpt takes its place.
+    prompt: match.prompt === '' ? match.snippet : match.prompt,
     timestampMs: match.timestampMs,
     locations: match.locations,
   }, match.matchSource);
+}
+
+/** Smallest excerpt ai-hist accepts for `maxContentChars`. */
+const MIN_EXCERPT_CHARS = 40;
+
+/**
+ * A small `maxTotalContentChars` can be spent on a row's metadata alone, which
+ * leaves both `prompt` and `snippet` empty. Read that one row again without the
+ * total budget, at the smallest excerpt, so recall never returns it blank.
+ */
+async function withExcerpt(
+  match: import('ai-hist').SearchMatch,
+  query: string,
+  dbPath: string,
+  scope: string,
+  options: MemoryRecallOptions | undefined,
+): Promise<import('ai-hist').SearchMatch> {
+  if (options?.maxTotalContentChars === undefined || match.prompt !== '' || match.snippet !== '') return match;
+  const { search } = await import('ai-hist');
+  const rows = await search(query, {
+    ...options, dbPath, project: scope,
+    sinceMs: match.timestampMs, untilMs: match.timestampMs,
+    maxTotalContentChars: undefined, maxContentChars: MIN_EXCERPT_CHARS, limit: EXACT_SCOPE_PAGE,
+  });
+  return rows.find(row => row.id === match.id && row.matchSource === match.matchSource) ?? match;
 }
 
 /** Rows read per native page while dropping substring project hits. */
 const EXACT_SCOPE_PAGE = 100;
 /** Full pages scanned before recall refuses an unfinished exact-scope read. */
 const EXACT_SCOPE_PAGE_CAP = 1000;
+
+/**
+ * ai-hist 0.67 stops a `search` page early when `maxTotalContentChars` is
+ * spent, including on substring `project` hits. Page without that budget so a
+ * short page still means the native result is exhausted, then charge the
+ * budget against the exact-scope rows recall actually returns.
+ */
+async function budgetExactMatches(
+  matches: import('ai-hist').SearchMatch[],
+  query: string,
+  budget: number,
+): Promise<import('ai-hist').SearchMatch[]> {
+  if (matches.length === 0) return matches;
+  const require = createRequire(import.meta.url);
+  const modulePath = join(dirname(require.resolve('ai-hist/package.json')), 'dist', 'search-budget.js');
+  const { applySearchBudget } = await import(pathToFileURL(modulePath).href) as {
+    applySearchBudget: (
+      rows: import('ai-hist').SearchMatch[],
+      max: number,
+      next: undefined,
+      serialize: (match: import('ai-hist').SearchMatch) => string,
+      q: string,
+    ) => { matches: import('ai-hist').SearchMatch[] };
+  };
+  return applySearchBudget(matches, budget, undefined, JSON.stringify, query).matches;
+}
 
 /**
  * Page past substring project hits until `needed` rows belong to this scope.
@@ -553,13 +609,19 @@ async function searchExact(
   let after = options?.after;
   const pageSize = Math.max(needed, EXACT_SCOPE_PAGE);
   let previous: string | undefined;
+  // A total budget can shorten the native page below `pageSize`. Keep that
+  // option off the paging read; `maxContentChars` still applies per row.
+  const paging = options?.maxTotalContentChars === undefined
+    ? options
+    : { ...options, maxTotalContentChars: undefined };
   for (let page = 0; exact.length < needed; page += 1) {
-    const matches = await search(query, { ...options, dbPath, project: scope, after, limit: pageSize });
+    const matches = await search(query, { ...paging, dbPath, project: scope, after, limit: pageSize });
     if (matches.length === 0) break;
     for (const match of matches) {
       if (match.project === scope) exact.push(match);
-      if (exact.length >= needed) return exact.slice(0, needed);
+      if (exact.length >= needed) break;
     }
+    if (exact.length >= needed) break;
     const last = matches[matches.length - 1]!;
     const key = `${last.timestampMs}:${last.id}:${last.matchSource}`;
     if (matches.length < pageSize || key === previous) break;
@@ -569,7 +631,10 @@ async function searchExact(
     previous = key;
     after = { timestampMs: last.timestampMs, id: last.id, matchSource: last.matchSource };
   }
-  return exact;
+  const kept = exact.slice(0, needed);
+  return options?.maxTotalContentChars === undefined
+    ? kept
+    : budgetExactMatches(kept, query, options.maxTotalContentChars);
 }
 
 /** Learned files are not harness history, so a harness-only filter hides them. */

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +83,42 @@ it('reads the seeded local SQLite database and keeps the other script scope out'
   expect(await memory.why('retry safely')).toEqual([]);
   expect(await memory.recall('no match')).toEqual([]);
   expect(await memory.why('no match')).toEqual([]);
+});
+
+it('keeps an older exact-scope hit when a total budget shortens the native page', async () => {
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+  const db = new DatabaseSync(dbPath);
+  const insert = db.prepare('INSERT INTO history (source, session_id, project, prompt, timestamp_ms) VALUES (?, ?, ?, ?, ?)');
+  // Newer substring hits spend a 500-character budget before the exact row.
+  for (let i = 0; i < 6; i += 1) {
+    insert.run('claude', `other-${i}`, `${scope}-other`, `retry safely other ${i} ${'x'.repeat(400)}`, 3000 + i);
+  }
+  insert.run('claude', 'exact-budget', scope, 'retry safely exact budget', 2500);
+  db.close();
+  const budgeted = await search('retry safely', { dbPath, project: scope, limit: 100, maxTotalContentChars: 500 });
+  expect(budgeted.length).toBeLessThan(100);
+  expect(budgeted.every(hit => hit.project !== scope)).toBe(true);
+  const memory = memoryFor(scope);
+  const hits = await memory.recall('retry safely', { maxTotalContentChars: 500 });
+  expect(hits.some(hit => hit.project === scope && hit.prompt.includes('exact budget'))).toBe(true);
+});
+
+it('returns the matching excerpt when a content limit suppresses the full prompt', async () => {
+  const text = `${'before '.repeat(200)}rare needle ${'after '.repeat(200)}`;
+  // Vite resolves a static `node:sqlite` import as a package named `sqlite`.
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+  const db = new DatabaseSync(dbPath);
+  db.prepare('INSERT INTO history (source, session_id, project, prompt, timestamp_ms) VALUES (?, ?, ?, ?, ?)')
+    .run('claude', 'run-3', scope, text, 2000);
+  db.close();
+  const memory = memoryFor(scope);
+  expect((await memory.recall('rare needle'))[0]?.prompt).toBe(text);
+  // 500 is the smallest budget ai-hist accepts; metadata alone uses it up.
+  for (const options of [{ maxContentChars: 100 }, { maxTotalContentChars: 800 }, { maxTotalContentChars: 500 }]) {
+    const [hit] = await memory.recall('rare needle', options);
+    expect(hit?.prompt).toContain('rare needle');
+    expect(hit!.prompt.length).toBeLessThan(text.length);
+  }
 });
 
 it('cannot widen script scope using a raw project option or another flow name', async () => {

@@ -1,5 +1,5 @@
 // node testdata/memory/seed.mjs <db-path> <script-scope>
-// Creates an ai-hist 0.63 database and two history prompts. No cloud or host history.
+// Creates an ai-hist 0.67 database and two history prompts. No cloud or host history.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
