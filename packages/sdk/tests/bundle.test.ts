@@ -282,10 +282,19 @@ describe('immutable bundles', () => {
   });
 
   it('builds a standalone TS fixture twice with identical executable hashes', async () => {
-    const result = invoke(['--out', await temp(), 'packages/sdk/tests/fixtures/build.flow.ts']);
+    // A project of its own, as consumers have. The SDK's lockfile links the
+    // sibling surface, which `flows build` rightly refuses as not portable.
+    const project = await temp();
+    const surface = 'node_modules/@relayflows/surface';
+    await mkdir(join(project, dirname(surface)), { recursive: true });
+    await symlink(join(sdk, surface), join(project, surface));
+    const { version } = JSON.parse(await readFile(join(sdk, surface, 'package.json'), 'utf8'));
+    await writeFile(join(project, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { [surface]: { version } } }));
+    await writeFile(join(project, 'build.flow.ts'), await readFile(join(sdk, 'tests/fixtures/build.flow.ts')));
+    const result = invoke(['--out', await temp(), 'build.flow.ts'], project);
     expect(result.stderr).toBe(''); expect(result.status).toBe(0);
     const bundle = result.stdout.trim();
-    const second = invoke(['--out', await temp(), 'packages/sdk/tests/fixtures/build.flow.ts']);
+    const second = invoke(['--out', await temp(), 'build.flow.ts'], project);
     expect(second.status).toBe(0); expect(basename(second.stdout.trim())).toBe(basename(bundle));
     for (const file of await readdir(bundle)) expect(sha256(await readFile(join(bundle, file)))).toBe(sha256(await readFile(join(second.stdout.trim(), file))));
     expect((await stat(join(bundle, 'flow'))).mode & 0o111).not.toBe(0);
