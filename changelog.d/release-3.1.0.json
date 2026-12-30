@@ -1,0 +1,97 @@
+{
+  "version": "3.1.0",
+  "startedAt": "2026-12-30T17:32:15Z",
+  "source": "318e46001ee903330cb3dbb9bc8189c41a97be4b",
+  "pullRequests": [
+    {
+      "number": 714,
+      "title": "Update the embedded and installed re2js engine to 2.8.7",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-29T02:15:47Z",
+      "mergeCommit": "999e1277006a75c1e88162968c393981896cb4ed",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 715,
+      "title": "Declare native Babysitter compatibility with SDK and Surface 3.0",
+      "author": "willwashburn",
+      "mergedAt": "2026-11-28T18:11:43Z",
+      "mergeCommit": "fa65e6820a361dba12837eb19799a817f164f1d4",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 716,
+      "title": "Use version-correct Babysitter fixtures for SDK 3 tests",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-28T21:03:04Z",
+      "mergeCommit": "3554df4e9e930576455eecde0bdfef9e51b946f2",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 717,
+      "title": "Pin the hosted runner to Babysitter 0.2.1 for SDK 3",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-28T21:03:04Z",
+      "mergeCommit": "ae0258dd74954e4ae1cde394b447a48c8c4d1949",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 721,
+      "title": "Add a Zendesk reschedule-outreach example flow",
+      "author": "khaliqgant",
+      "mergedAt": "2026-12-13T11:23:55Z",
+      "mergeCommit": "f43c7948de44f38ace4668d4e987ba64bf953a81",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 723,
+      "title": "Prevent repeat Zendesk outreach from the same sheet",
+      "author": "khaliqgant",
+      "mergedAt": "2026-12-16T21:33:35Z",
+      "mergeCommit": "c46af835b9f0520d7c88a11cee1c031683c583a0",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 724,
+      "title": "chore(deps): upgrade ai-hist to 0.67.0 and stop shipping unused dependencies",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-30T16:47:50Z",
+      "mergeCommit": "318e46001ee903330cb3dbb9bc8189c41a97be4b",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 725,
+      "title": "Resolve Oneleet code security findings",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-30T03:02:38Z",
+      "mergeCommit": "eea0d5f60ae66a861828ab23291ef66ef9f0f189",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 726,
+      "title": "Use the repo's own Surface in the SDK, and relayfile adapters without cheerio",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-30T15:45:35Z",
+      "mergeCommit": "5517d61f3fa9687d7dfd7a178b350e7d632ac56f",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    }
+  ]
+}
