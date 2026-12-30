@@ -485,7 +485,8 @@ async function recallMerged(
     .map(entry => entry.history)
     .filter(entry => diskVisible(entry, options, needle))
     .map(entry => rankedHistory(entry, 'history'));
-  const synced = await searchExact(query, dbPath, scope, options, limit);
+  const synced = await Promise.all((await searchExact(query, dbPath, scope, options, limit))
+    .map(match => withExcerpt(match, query, dbPath, scope, options)));
   return [...synced.map(historyFromMatch), ...fromDisk]
     .sort(compareNewestFirst)
     .slice(0, limit)
@@ -528,6 +529,31 @@ function historyFromMatch(match: import('ai-hist').SearchMatch): RankedHistory {
     timestampMs: match.timestampMs,
     locations: match.locations,
   }, match.matchSource);
+}
+
+/** Smallest excerpt ai-hist accepts for `maxContentChars`. */
+const MIN_EXCERPT_CHARS = 40;
+
+/**
+ * A small `maxTotalContentChars` can be spent on a row's metadata alone, which
+ * leaves both `prompt` and `snippet` empty. Read that one row again without the
+ * total budget, at the smallest excerpt, so recall never returns it blank.
+ */
+async function withExcerpt(
+  match: import('ai-hist').SearchMatch,
+  query: string,
+  dbPath: string,
+  scope: string,
+  options: MemoryRecallOptions | undefined,
+): Promise<import('ai-hist').SearchMatch> {
+  if (options?.maxTotalContentChars === undefined || match.prompt !== '' || match.snippet !== '') return match;
+  const { search } = await import('ai-hist');
+  const rows = await search(query, {
+    ...options, dbPath, project: scope,
+    sinceMs: match.timestampMs, untilMs: match.timestampMs,
+    maxTotalContentChars: undefined, maxContentChars: MIN_EXCERPT_CHARS, limit: EXACT_SCOPE_PAGE,
+  });
+  return rows.find(row => row.id === match.id && row.matchSource === match.matchSource) ?? match;
 }
 
 /** Rows read per native page while dropping substring project hits. */

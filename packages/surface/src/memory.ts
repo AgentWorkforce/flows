@@ -87,12 +87,16 @@ export type MemoryRecallOptions = {
   origin?: "human" | "peer" | "system" | "synthetic" | "unknown";
   /**
    * Snippet window in codepoints, 40..2000 (default 320). When set, a row whose
-   * text is longer returns the matching snippet in `prompt`.
+   * text is longer returns the matching snippet in `prompt`. Learned findings
+   * are always returned in full.
    */
   maxContentChars?: number;
   /**
-   * Total budget in serialized JSON characters across the matches, 500..200000.
-   * A row whose full text does not fit returns the matching snippet in `prompt`.
+   * Approximate budget in serialized JSON characters across the ai-hist
+   * matches, 500..200000. A row whose full text does not fit returns the
+   * matching snippet in `prompt`, and the first row is returned even when its
+   * metadata alone exceeds the budget. Learned findings are always returned in
+   * full and do not count toward it.
    */
   maxTotalContentChars?: number;
 };

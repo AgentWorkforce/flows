@@ -95,7 +95,8 @@ it('returns the matching excerpt when a content limit suppresses the full prompt
   db.close();
   const memory = memoryFor(scope);
   expect((await memory.recall('rare needle'))[0]?.prompt).toBe(text);
-  for (const options of [{ maxContentChars: 100 }, { maxTotalContentChars: 800 }]) {
+  // 500 is the smallest budget ai-hist accepts; metadata alone uses it up.
+  for (const options of [{ maxContentChars: 100 }, { maxTotalContentChars: 800 }, { maxTotalContentChars: 500 }]) {
     const [hit] = await memory.recall('rare needle', options);
     expect(hit?.prompt).toContain('rare needle');
     expect(hit!.prompt.length).toBeLessThan(text.length);
