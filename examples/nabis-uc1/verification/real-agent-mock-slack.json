@@ -1,0 +1,79 @@
+{
+  "agent": "real",
+  "slack": "mock",
+  "shipment": "simulation",
+  "approved": {
+    "runId": "01M8TV5KEFQDA9QAGASGRBA823",
+    "waitId": "human-8",
+    "request": "UC1-3f9d57368e0adee4",
+    "plan": {
+      "tasks": [
+        {
+          "dependsOn": [],
+          "id": "route-baseline-pickups",
+          "statuses": [
+            "ready",
+            "canceled"
+          ]
+        },
+        {
+          "dependsOn": [
+            "route-baseline-pickups"
+          ],
+          "id": "assign-held-exception",
+          "statuses": [
+            "held"
+          ]
+        }
+      ]
+    },
+    "executionOrder": [
+      "route-baseline-pickups",
+      "assign-held-exception"
+    ],
+    "initialReview": {
+      "finding": "missing-held-route",
+      "verdict": "reject"
+    },
+    "repair": {
+      "canceled": "archive",
+      "held": "manual-review",
+      "ready": "pickup-queue"
+    },
+    "finalReview": {
+      "verdict": "approve"
+    },
+    "answer": {
+      "answeredBy": "slack:@UAPPROVER1",
+      "note": "slack-event:TUC1DEMO:CUC1DEMO:1780000000.000001:UC1-3f9d57368e0adee4:mock-slack-01M8TV5KEFQDA9QAGASGRBA823-7:EvMockDecision000001:1780000001.000001",
+      "answer": true
+    },
+    "result": "success",
+    "ship": {
+      "action": "simulate-ship",
+      "request": "UC1-3f9d57368e0adee4",
+      "rules": {
+        "canceled": "archive",
+        "held": "manual-review",
+        "ready": "pickup-queue"
+      }
+    },
+    "replies": [
+      {
+        "thread": "1780000000.000001",
+        "text": "[MOCK SLACK · SIMULATION] UC1-3f9d57368e0adee4\nFirst review rejected the missing held route. Repair passed all three routing checks and re-review.\n<@UAPPROVER1>, reply in this thread with `approve UC1-3f9d57368e0adee4` or `decline UC1-3f9d57368e0adee4`.",
+        "channel": "CUC1DEMO",
+        "ref": "mock-ref-slack-01M8TV5KEFQDA9QAGASGRBA823-7",
+        "ts": "mock-slack-01M8TV5KEFQDA9QAGASGRBA823-7"
+      },
+      {
+        "thread": "1780000000.000001",
+        "text": "[MOCK SLACK · SIMULATION] UC1-3f9d57368e0adee4\n*Done* Planned, coded, rejected once, repaired, re-reviewed, and recorded simulated shipment after approval.\n*Next* Inspect the run journal and compare the routing rules.\n*Blocked* None.",
+        "channel": "CUC1DEMO",
+        "ref": "mock-ref-slack-01M8TV5KEFQDA9QAGASGRBA823-10",
+        "ts": "mock-slack-01M8TV5KEFQDA9QAGASGRBA823-10"
+      }
+    ]
+  },
+  "localCloudMirrorLedger": "absent"
+}

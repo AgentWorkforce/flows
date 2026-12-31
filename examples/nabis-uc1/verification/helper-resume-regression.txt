@@ -1,0 +1,12 @@
+Run from packages/sdk with RELAYFLOWD_BIN pointing to the checkout build.
+./node_modules/.bin/vitest run tests/authored-flow-slack.test.ts -t "resumes after a human answers"
+
+Removed only resolve() from the memoized-effect branch. Exit 1.
+unsettled_derived_work: flow "notify-then-approve" completed while work derived from slack-[fixture-run]-1 (f.slack.post) was still in flight
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+
+Restored the preserved source, verified with cmp, and repeated the command. Exit 0.
+ Test Files  1 passed (1)
+      Tests  1 passed | 7 skipped (8)

@@ -101,7 +101,13 @@ async function driveHelperEffect(
     // attempt immediately, and a drive with no worker journals a crash.
     await releaseHelperReceiptWaits(journal, runId);
     const outcome = await journal.runResume(runId);
-    if (outcome.status === 'completed') return;
+    if (outcome.status === 'completed') {
+      // No dispatch follows a memoized effect. The authored lifecycle tracks
+      // the pending promise from completed.catch() as derived work even when
+      // this function returns without awaiting completed.
+      resolve();
+      return;
+    }
     if (outcome.status === 'failed') {
       throw new AuthoredFlowExecutionError('step_failed', `Helper run ${runId} ${outcome.status}`, undefined, runId);
     }
