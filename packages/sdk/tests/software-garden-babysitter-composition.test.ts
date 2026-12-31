@@ -5,15 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addExtensionPlugin } from '../src/cli/add-extension.js';
 import { hostedExtensionDispatchFromVerifiedDelivery } from '../src/flow-extension-loader.js';
 import { runHostedSoftwareGardenBabysitter } from '../src/hosted-extension-isolation.js';
-import { releasedEntries } from './babysitter-release-fixture.js';
-import { fakeGithub } from './fake-github.js';
+import { entriesFromDirectory, fakeGithub } from './fake-github.js';
 
-const NATIVE_SHA = 'fa65e6820a361dba12837eb19799a817f164f1d4';
+const NATIVE_SHA = 'fb8ef7b9cb8e580f2343df39164113439abda023';
 const REF = `github:AgentWorkforce/flows@${NATIVE_SHA}#extensions/babysitter`;
-const DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
-const MANIFEST_SHA256 = '1291d374fe88f6f0639ac43f4ff73081a24516b32564781856c9a80c52645dea';
-const entries = releasedEntries('0.2.1');
-const versions = { sdk: '3.0.0', surface: '3.0.0' };
+const DIGEST = '983c9c734f87b0b430606c11f4d15404b1c98cb0b9d7998e94503a6b99207c55';
+const MANIFEST_SHA256 = 'de8b5ceff5f9c8a953d7c32c7778903f019ca085febc5ca45f09c955f1e24ca3';
+const entries = entriesFromDirectory(resolve('../../extensions/babysitter'), 'extensions/babysitter');
+const versions = { sdk: '3.1.0', surface: '3.1.0' };
 const roots: string[] = [];
 
 afterAll(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
@@ -127,8 +126,8 @@ describe('canonical Software Garden + Babysitter composition', () => {
       expect(calls.map(call => (call as { authority: { dispatch: { deliveryId: string } } }).authority.dispatch.deliveryId))
         .toEqual([deliveryId, deliveryId]);
       expect(calls.map(call => (call as { authority: { extension: unknown } }).authority.extension)).toEqual([
-        { name: 'babysitter', version: '0.2.1', ref: REF, digest: DIGEST },
-        { name: 'babysitter', version: '0.2.1', ref: REF, digest: DIGEST },
+        { name: 'babysitter', version: '0.2.2', ref: REF, digest: DIGEST },
+        { name: 'babysitter', version: '0.2.2', ref: REF, digest: DIGEST },
       ]);
     },
   );
