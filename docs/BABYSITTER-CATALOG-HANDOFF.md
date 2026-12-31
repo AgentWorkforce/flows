@@ -104,12 +104,12 @@ must prove this path at the exact release head. Broader per-agent-step
 file/network/access-preset enforcement remains open in #442 and is not claimed
 by this slice.
 
-The hosted runner pins Babysitter 0.2.1 at
-`github:AgentWorkforce/flows@fa65e6820a361dba12837eb19799a817f164f1d4#extensions/babysitter`.
-Its SDK and Surface range is `>=2.0.26 <3.1.0`. The bundle SHA-256 is
-`2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2`
+The hosted runner pins Babysitter 0.2.2 at
+`github:AgentWorkforce/flows@fb8ef7b9cb8e580f2343df39164113439abda023#extensions/babysitter`.
+Its SDK and Surface range is `^3.0.0`. The bundle SHA-256 is
+`983c9c734f87b0b430606c11f4d15404b1c98cb0b9d7998e94503a6b99207c55`
 and the manifest SHA-256 is
-`1291d374fe88f6f0639ac43f4ff73081a24516b32564781856c9a80c52645dea`.
+`de8b5ceff5f9c8a953d7c32c7778903f019ca085febc5ca45f09c955f1e24ca3`.
 
 ## Export reviewed bytes
 

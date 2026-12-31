@@ -58,9 +58,9 @@ const REGEXP_TEST = Function.prototype.call.bind(RegExp.prototype.test) as (
 const STRING_STARTS_WITH = Function.prototype.call.bind(String.prototype.startsWith) as (
   value: string, search: string,
 ) => boolean;
-const BABYSITTER_REF = 'github:AgentWorkforce/flows@fa65e6820a361dba12837eb19799a817f164f1d4#extensions/babysitter';
-const BABYSITTER_DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
-const BABYSITTER_MANIFEST_SHA256 = '1291d374fe88f6f0639ac43f4ff73081a24516b32564781856c9a80c52645dea';
+const BABYSITTER_REF = 'github:AgentWorkforce/flows@fb8ef7b9cb8e580f2343df39164113439abda023#extensions/babysitter';
+const BABYSITTER_DIGEST = '983c9c734f87b0b430606c11f4d15404b1c98cb0b9d7998e94503a6b99207c55';
+const BABYSITTER_MANIFEST_SHA256 = 'de8b5ceff5f9c8a953d7c32c7778903f019ca085febc5ca45f09c955f1e24ca3';
 const DELIVERY_ID = /^[A-Za-z0-9_.:-]{1,200}$/;
 const RECEIPT_ID = /^[A-Za-z0-9_.:-]{1,200}$/;
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -291,7 +291,7 @@ async function verifiedManifest(artifact: HostedExtensionArtifact): Promise<Flow
 }
 
 async function assertPinnedBabysitter(artifact: HostedExtensionArtifact): Promise<void> {
-  if (artifact.ref !== BABYSITTER_REF || artifact.name !== 'babysitter' || artifact.version !== '0.2.1'
+  if (artifact.ref !== BABYSITTER_REF || artifact.name !== 'babysitter' || artifact.version !== '0.2.2'
     || artifact.digest !== BABYSITTER_DIGEST || artifact.manifestSha256 !== BABYSITTER_MANIFEST_SHA256) {
     throw new PluginError(
       'plugin_source_invalid',

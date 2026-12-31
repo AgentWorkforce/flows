@@ -22,19 +22,17 @@ import { assertHostedRuntimeAuthority } from '../src/hosted-extension-runtime.js
 import { JournalClient } from '../src/journal-client.js';
 import { materializePlugin } from '../src/plugin-store.js';
 import { preflightProviderTriggers } from '../src/provider-trigger-contract.js';
-import { fakeGithub } from './fake-github.js';
+import { entriesFromDirectory, fakeGithub } from './fake-github.js';
 import { releasedEntries } from './babysitter-release-fixture.js';
 
 const PATH = 'extensions/babysitter';
-// The hosted runner still pins 0.2.1, whose manifest predates the current one.
-const entries = releasedEntries('0.2.1');
-const manifestBytes = entries.find(entry => entry.path === `${PATH}/flows-plugin.json`)!.data;
-const NATIVE_SHA = 'fa65e6820a361dba12837eb19799a817f164f1d4';
+const entries = entriesFromDirectory(resolve('../..', PATH), PATH);
+const manifestBytes = readFileSync(resolve('../..', PATH, 'flows-plugin.json'));
+const NATIVE_SHA = 'fb8ef7b9cb8e580f2343df39164113439abda023';
 const REF = `github:AgentWorkforce/flows@${NATIVE_SHA}#${PATH}`;
-const DIGEST = '2d68e6ecb8ea779bf7e83ab4ec1eea6c84e4d12ccd78de3944fbd258c86169b2';
-const MANIFEST_SHA256 = '1291d374fe88f6f0639ac43f4ff73081a24516b32564781856c9a80c52645dea';
-// pull_request.labeled, .unlabeled and .ready_for_review route only in the surface after 2.0.25.
-const versions = { sdk: '2.0.26', surface: '2.0.26' };
+const DIGEST = '983c9c734f87b0b430606c11f4d15404b1c98cb0b9d7998e94503a6b99207c55';
+const MANIFEST_SHA256 = 'de8b5ceff5f9c8a953d7c32c7778903f019ca085febc5ca45f09c955f1e24ca3';
+const versions = { sdk: '3.1.0', surface: '3.1.0' };
 const now = () => new Date('2026-09-22T12:00:00Z');
 const SUBSCRIPTIONS = [
   'pull_request.opened', 'pull_request.synchronize', 'pull_request.reopened', 'pull_request.ready_for_review',
@@ -50,7 +48,7 @@ function github(sha = NATIVE_SHA, files = entries) {
 }
 
 /** Install the committed bytes the way an operator would, then load the composition. */
-async function composed(sha = NATIVE_SHA, files = entries) {
+async function composed(sha = NATIVE_SHA, files = entries, runtime = versions) {
   const cwd = mkdtempSync(join(tmpdir(), 'babysitter-native-')); dirs.push(cwd);
   mkdirSync(join(cwd, 'node_modules/@relayflows'), { recursive: true });
   symlinkSync(resolve('node_modules/@relayflows/surface'), join(cwd, 'node_modules/@relayflows/surface'));
@@ -61,10 +59,10 @@ async function composed(sha = NATIVE_SHA, files = entries) {
     readFileSync(resolve('../..', 'examples/software-factory/software-factory.flow.ts')),
   );
   const io = { stdout: () => {}, stderr: (s: string) => { throw new Error(s); } };
-  expect(await addExtensionPlugin(`github:AgentWorkforce/flows@${sha}#${PATH}`, io, { cwd, fetch: github(sha, files).fetch, now, versions })).toBe(0);
-  const loaded = await loadAuthoredFlow(join(cwd, 'software-factory.flow.ts'), { versions });
+  expect(await addExtensionPlugin(`github:AgentWorkforce/flows@${sha}#${PATH}`, io, { cwd, fetch: github(sha, files).fetch, now, versions: runtime })).toBe(0);
+  const loaded = await loadAuthoredFlow(join(cwd, 'software-factory.flow.ts'), { versions: runtime });
   const flowPath = join(cwd, 'software-factory.flow.ts');
-  const baseLoaded = await loadAuthoredFlow(flowPath, { extensions: 'none', versions });
+  const baseLoaded = await loadAuthoredFlow(flowPath, { extensions: 'none', versions: runtime });
   const baseDefinition = baseLoaded.getDefinition(baseLoaded.handle);
   const hostedRuntime = await loadHostedExtensionRuntime(flowPath);
   return {
@@ -134,7 +132,7 @@ describe('native Babysitter extension', () => {
   });
 
   it.skipIf(process.platform !== 'linux' || !existsSync('/usr/bin/bwrap'))(
-    'runs the pinned Babysitter 0.2.1 bytes in the isolated capability path', async () => {
+    'runs the pinned Babysitter 0.2.2 bytes in the isolated capability path', async () => {
     const { installation, base } = installed.hostedRuntime;
     expect(installation.artifacts).toHaveLength(1);
     expect(installation.artifacts[0]).toMatchObject({ ref: REF, digest: DIGEST, manifestSha256: MANIFEST_SHA256 });
@@ -151,7 +149,7 @@ describe('native Babysitter extension', () => {
         calls.push(request);
         expect(authority.dispatch).toBe(dispatch);
         expect(authority.extension).toEqual({
-          name: 'babysitter', version: '0.2.1', ref: REF, digest: DIGEST,
+          name: 'babysitter', version: '0.2.2', ref: REF, digest: DIGEST,
         });
         return { receiptId: `bst_${'a'.repeat(64)}`, status: 'queued' };
       } },
@@ -162,18 +160,20 @@ describe('native Babysitter extension', () => {
     } }]);
   });
 
-  it('refuses the real bytes on 2.0.25 before execution and admits them on 2.0.26', async () => {
+  it('refuses the real bytes on 2.9.9 before execution and admits them on 3.0.0 and 3.1.0', async () => {
     const installation = installed.hostedRuntime.installation;
     await expect(selectHostedExtensionForRuntime(
       installation, installed.base,
       { provider: 'github', event: 'pull_request', action: 'labeled' },
-      { sdk: '2.0.25', surface: '2.0.25' },
+      { sdk: '2.9.9', surface: '2.9.9' },
     )).rejects.toMatchObject({ code: 'plugin_incompatible' });
-    await expect(selectHostedExtensionForRuntime(
-      installation, installed.base,
-      { provider: 'github', event: 'pull_request', action: 'labeled' },
-      versions,
-    )).resolves.toMatchObject({ artifact: { ref: REF, digest: DIGEST } });
+    for (const version of ['3.0.0', '3.1.0']) {
+      await expect(selectHostedExtensionForRuntime(
+        installation, installed.base,
+        { provider: 'github', event: 'pull_request', action: 'labeled' },
+        { sdk: version, surface: version },
+      )).resolves.toMatchObject({ artifact: { ref: REF, digest: DIGEST } });
+    }
   });
 
   it.each([
@@ -184,11 +184,15 @@ describe('native Babysitter extension', () => {
     if (admitted) expect(check).not.toThrow(); else expect(check).toThrow('babysitter requires surface ^3.0.0');
   });
 
-  it('refuses the previous native pin even on a compatible 2.x runtime', async () => {
-    const old = await composed('8b33ebab8347514f80d9da5a81206a087f641714', releasedEntries('0.2.0'));
+  it.each([
+    ['0.2.0', '8b33ebab8347514f80d9da5a81206a087f641714', '2.0.26'],
+    ['0.2.1', 'fa65e6820a361dba12837eb19799a817f164f1d4', '3.0.0'],
+  ] as const)('refuses the earlier %s pin even on a runtime it supports', async (release, sha, version) => {
+    const runtime = { sdk: version, surface: version };
+    const old = await composed(sha, releasedEntries(release), runtime);
     await expect(selectHostedExtensionForRuntime(
       old.hostedRuntime.installation, old.hostedRuntime.base,
-      { provider: 'github', event: 'pull_request', action: 'labeled' }, versions,
+      { provider: 'github', event: 'pull_request', action: 'labeled' }, runtime,
     )).rejects.toMatchObject({ code: 'plugin_event_unroutable' });
   });
 
@@ -406,7 +410,7 @@ describe('native Babysitter extension', () => {
     const overlapRef = `github:AgentWorkforce/other@${'b'.repeat(40)}#extensions/overlap`;
     const overlapManifest = {
       schema: 2, kind: 'flow-extension', name: 'overlap', version: '1.0.0',
-      compat: { surface: '^2.0.26', sdk: '^2.0.26', base: [{ name: 'software-factory', version: '*' }] },
+      compat: { surface: '^3.0.0', sdk: '^3.0.0', base: [{ name: 'software-factory', version: '*' }] },
       entry: 'overlap.flow.ts', extends: { handlers: true, hooks: [] },
       triggers: [{ provider: 'github', event: 'pull_request', actions: [] }],
       permissions: { integrations: ['github'], harnesses: [], mcp: [], writes: [], budget: { dollars: 0.01, wallclock: '1m' } },
