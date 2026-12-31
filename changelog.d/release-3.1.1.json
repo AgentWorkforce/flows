@@ -1,0 +1,37 @@
+{
+  "version": "3.1.1",
+  "startedAt": "2026-12-31T18:03:12Z",
+  "source": "b32945e2395ea7baf6a636476a22245ced3e8c9c",
+  "pullRequests": [
+    {
+      "number": 729,
+      "title": "Let Babysitter run on every 3.x SDK and Surface",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-31T14:37:43Z",
+      "mergeCommit": "fb8ef7b9cb8e580f2343df39164113439abda023",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 730,
+      "title": "ci: generate CHANGELOG.md from merged PR titles",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-30T17:49:14Z",
+      "mergeCommit": "965a41d1da9feaba46bb38a4a7e621b042318362",
+      "section": "Changed",
+      "severity": "Patch",
+      "visible": true
+    },
+    {
+      "number": 731,
+      "title": "fix(sdk): pin the hosted runner to Babysitter 0.2.2",
+      "author": "willwashburn",
+      "mergedAt": "2026-12-31T14:59:41Z",
+      "mergeCommit": "a48e7478d8196198dd5ccf91ee59f9130adccd94",
+      "section": "Fixed",
+      "severity": "Patch",
+      "visible": true
+    }
+  ]
+}
