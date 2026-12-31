@@ -14,6 +14,10 @@ This file is generated from merged PR titles: see
 - Let Babysitter run on every 3.x SDK and Surface (#729, willwashburn, 2026-12-31)
 - ci: generate CHANGELOG.md from merged PR titles (#730, willwashburn, 2026-12-30)
 
+### Fixed
+
+- fix(sdk): pin the hosted runner to Babysitter 0.2.2 (#731, willwashburn, 2026-12-31)
+
 ## [3.1.0] - 2026-12-30
 
 ### Changed

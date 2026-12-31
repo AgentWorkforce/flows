@@ -1,0 +1,10 @@
+{
+  "number": 731,
+  "title": "fix(sdk): pin the hosted runner to Babysitter 0.2.2",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-31T14:59:41Z",
+  "mergeCommit": "a48e7478d8196198dd5ccf91ee59f9130adccd94",
+  "section": "Fixed",
+  "severity": "Patch",
+  "visible": true
+}
