@@ -1,0 +1,10 @@
+{
+  "number": 729,
+  "title": "Let Babysitter run on every 3.x SDK and Surface",
+  "author": "willwashburn",
+  "mergedAt": "2026-12-31T14:37:43Z",
+  "mergeCommit": "fb8ef7b9cb8e580f2343df39164113439abda023",
+  "section": "Changed",
+  "severity": "Patch",
+  "visible": true
+}
