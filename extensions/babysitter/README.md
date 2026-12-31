@@ -34,8 +34,9 @@ or a runtime without the capability, fails the run.
   adapter is not merged. Both must land before a turn can happen.
 - It is not the legacy `examples/babysitter` (Claude review lenses, GitHub
   comments, merge-gate hook). It holds no GitHub write authority.
-- `compat` needs a surface release after 2.0.25: the published 2.0.25 event
-  registry cannot route `labeled`, `unlabeled`, or `ready_for_review`.
+- `compat` allows every 3.x SDK and Surface. The hosted runner separately pins
+  one reviewed build by digest, so a new version runs there only after that pin
+  moves.
 
 Catalog export follows `docs/BABYSITTER-CATALOG-HANDOFF.md`, with
 `#extensions/babysitter` as the path, after human review and merge.

@@ -7,6 +7,7 @@ import { JournalClient } from '../src/journal-client.js';
 import { socketFor } from '../src/cli/run.js';
 import { assertAuthoredNodeVersion } from '../src/authored-runtime-capability.js';
 import { readAuthoredRootMetadata } from '../src/authored-root.js';
+import { untilExited } from './helpers/until-exited.js';
 
 const root = resolve('../..'), sdk = resolve('.');
 const fixtures: string[] = [];
@@ -27,19 +28,22 @@ beforeAll(() => {
   expect(built.status, built.stderr + built.stdout).toBe(0);
 }, 130_000);
 
-afterAll(() => {
-  for (const directory of fixtures) {
+afterAll(async () => {
+  await Promise.all(fixtures.map(async directory => {
     const connection = join(directory, 'data/connection.json');
     if (existsSync(connection)) {
       const { pid } = JSON.parse(readFileSync(connection, 'utf8'));
-      if (typeof pid === 'number') { try { process.kill(pid, 'SIGTERM'); } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
-      } }
+      if (typeof pid === 'number') {
+        try { process.kill(pid, 'SIGTERM'); } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
+        }
+        await untilExited(pid);
+      }
     }
-    rmSync(directory, { recursive: true, force: true });
-  }
+    rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
+  }));
   if (stage) rmSync(stage, { recursive: true, force: true });
-});
+}, 30_000);
 
 function fixture(body: string) {
   const directory = mkdtempSync(join(tmpdir(), 'authored-node-runtime-')); fixtures.push(directory);
